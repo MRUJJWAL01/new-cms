@@ -5,13 +5,24 @@ import rateLimit from 'express-rate-limit';
 import hpp from 'hpp';
 import compression from 'compression';
 import env from '../config/env.js';
+import logs from '../config/logger.js';
+
+const allowedOrigins = new Set([
+  'https://cmfrontend-lemon.vercel.app',
+  ...env.corsOrigin.split(',').map((value) => value.trim().replace(/\/$/, '')).filter(Boolean)
+]);
+logs.info({ originCount: allowedOrigins.size }, 'CORS allowlist configured');
 
 export const securityMiddleware = [
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' }
   }),
   cors({
-    origin: env.corsOrigin.split(',').map((x) => x.trim()),
+    origin(origin, callback) {
+      const allowed = !origin || allowedOrigins.has(origin);
+      if (!allowed) logs.error('Request origin is not in the CORS allowlist');
+      callback(null, allowed);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
   }),
