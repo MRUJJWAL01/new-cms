@@ -1,0 +1,38 @@
+{
+  "name": "canteen-erp-api",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "seed": "node src/seed.js",
+    "test": "node --test",
+    "db:migrate": "node neon/migrate.js",
+    "db:migrate:dev": "node neon/migrate.js",
+    "db:seed": "node src/seed.js",
+    "db:status": "node neon/migrate.js --status",
+    "db:setup": "npm run db:migrate && npm run db:seed"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.4",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "decimal.js": "^10.6.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "express-validator": "^7.2.0",
+    "helmet": "^8.0.0",
+    "hpp": "^0.2.3",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.23.0",
+    "pino": "^9.5.0",
+    "pino-http": "^10.3.0",
+    "supertest": "^7.0.0"
+  }
+}

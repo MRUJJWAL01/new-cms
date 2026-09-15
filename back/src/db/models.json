@@ -1,0 +1,1972 @@
+{
+  "User": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "email": {
+      "type": "String",
+      "list": false,
+      "column": "email"
+    },
+    "mobile": {
+      "type": "String",
+      "list": false,
+      "column": "mobile"
+    },
+    "passwordHash": {
+      "type": "String",
+      "list": false,
+      "column": "password_hash"
+    },
+    "role": {
+      "type": "UserRole",
+      "list": false,
+      "column": "role"
+    },
+    "permissions": {
+      "type": "String",
+      "list": true,
+      "column": "permissions"
+    },
+    "department": {
+      "type": "String",
+      "list": false,
+      "column": "department"
+    },
+    "profileImage": {
+      "type": "String",
+      "list": false,
+      "column": "profile_image"
+    },
+    "status": {
+      "type": "UserStatus",
+      "list": false,
+      "column": "status"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "refreshTokens": {
+      "type": "RefreshToken",
+      "list": true,
+      "column": "refreshTokens",
+      "relation": true,
+      "from": "id",
+      "to": "userId",
+      "reverse": true
+    },
+    "memberOrders": {
+      "type": "Order",
+      "list": true,
+      "column": "memberOrders",
+      "relation": true,
+      "from": "id",
+      "to": "memberId",
+      "relationName": "MemberOrders",
+      "reverse": true
+    },
+    "createdOrders": {
+      "type": "Order",
+      "list": true,
+      "column": "createdOrders",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "relationName": "CreatedOrders",
+      "reverse": true
+    },
+    "notifications": {
+      "type": "Notification",
+      "list": true,
+      "column": "notifications",
+      "relation": true,
+      "from": "id",
+      "to": "recipientId",
+      "reverse": true
+    },
+    "stockLedgers": {
+      "type": "StockLedger",
+      "list": true,
+      "column": "stockLedgers",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "reverse": true
+    },
+    "inventories": {
+      "type": "Inventory",
+      "list": true,
+      "column": "inventories",
+      "relation": true,
+      "from": "id",
+      "to": "lastUpdatedById",
+      "reverse": true
+    },
+    "payments": {
+      "type": "Payment",
+      "list": true,
+      "column": "payments",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "reverse": true
+    },
+    "memberInvoices": {
+      "type": "Invoice",
+      "list": true,
+      "column": "memberInvoices",
+      "relation": true,
+      "from": "id",
+      "to": "memberId",
+      "relationName": "InvoiceMember",
+      "reverse": true
+    },
+    "createdInvoices": {
+      "type": "Invoice",
+      "list": true,
+      "column": "createdInvoices",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "relationName": "InvoiceCreatedBy",
+      "reverse": true
+    },
+    "approvedInvoices": {
+      "type": "Invoice",
+      "list": true,
+      "column": "approvedInvoices",
+      "relation": true,
+      "from": "id",
+      "to": "approvedById",
+      "relationName": "InvoiceApprovedBy",
+      "reverse": true
+    },
+    "purchasesCreated": {
+      "type": "Purchase",
+      "list": true,
+      "column": "purchasesCreated",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "relationName": "PurchaseCreatedBy",
+      "reverse": true
+    },
+    "purchasesCancelled": {
+      "type": "Purchase",
+      "list": true,
+      "column": "purchasesCancelled",
+      "relation": true,
+      "from": "id",
+      "to": "cancelledById",
+      "relationName": "PurchaseCancelledBy",
+      "reverse": true
+    },
+    "ingredientLedgers": {
+      "type": "IngredientLedger",
+      "list": true,
+      "column": "ingredientLedgers",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "reverse": true
+    },
+    "wastages": {
+      "type": "Wastage",
+      "list": true,
+      "column": "wastages",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "reverse": true
+    },
+    "productionBatches": {
+      "type": "ProductionBatch",
+      "list": true,
+      "column": "productionBatches",
+      "relation": true,
+      "from": "id",
+      "to": "createdById",
+      "reverse": true
+    }
+  },
+  "RefreshToken": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "userId": {
+      "type": "String",
+      "list": false,
+      "column": "userId"
+    },
+    "tokenId": {
+      "type": "String",
+      "list": false,
+      "column": "tokenId"
+    },
+    "tokenHash": {
+      "type": "String",
+      "list": false,
+      "column": "tokenHash"
+    },
+    "expiresAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "expiresAt"
+    },
+    "revokedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "revokedAt"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "user": {
+      "type": "User",
+      "list": false,
+      "column": "user",
+      "relation": true,
+      "from": "userId",
+      "to": "id"
+    }
+  },
+  "Category": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "description": {
+      "type": "String",
+      "list": false,
+      "column": "description"
+    },
+    "image": {
+      "type": "String",
+      "list": false,
+      "column": "image"
+    },
+    "status": {
+      "type": "ActiveStatus",
+      "list": false,
+      "column": "status"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "foods": {
+      "type": "Food",
+      "list": true,
+      "column": "foods",
+      "relation": true,
+      "from": "id",
+      "to": "categoryId",
+      "reverse": true
+    }
+  },
+  "Food": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "description": {
+      "type": "String",
+      "list": false,
+      "column": "description"
+    },
+    "price": {
+      "type": "Decimal",
+      "list": false,
+      "column": "price"
+    },
+    "image": {
+      "type": "String",
+      "list": false,
+      "column": "image"
+    },
+    "status": {
+      "type": "ActiveStatus",
+      "list": false,
+      "column": "status"
+    },
+    "categoryId": {
+      "type": "String",
+      "list": false,
+      "column": "categoryId"
+    },
+    "category": {
+      "type": "Category",
+      "list": false,
+      "column": "category",
+      "relation": true,
+      "from": "categoryId",
+      "to": "id"
+    },
+    "inventory": {
+      "type": "Inventory",
+      "list": false,
+      "column": "inventory",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "stockLedgers": {
+      "type": "StockLedger",
+      "list": true,
+      "column": "stockLedgers",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "orderItems": {
+      "type": "OrderItem",
+      "list": true,
+      "column": "orderItems",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "invoiceItems": {
+      "type": "InvoiceItem",
+      "list": true,
+      "column": "invoiceItems",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "purchaseItems": {
+      "type": "PurchaseItem",
+      "list": true,
+      "column": "purchaseItems",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "recipe": {
+      "type": "Recipe",
+      "list": false,
+      "column": "recipe",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "productionBatches": {
+      "type": "ProductionBatch",
+      "list": true,
+      "column": "productionBatches",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    }
+  },
+  "Staff": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "employeeId": {
+      "type": "String",
+      "list": false,
+      "column": "employeeId"
+    },
+    "phone": {
+      "type": "String",
+      "list": false,
+      "column": "phone"
+    },
+    "email": {
+      "type": "String",
+      "list": false,
+      "column": "email"
+    },
+    "department": {
+      "type": "String",
+      "list": false,
+      "column": "department"
+    },
+    "designation": {
+      "type": "String",
+      "list": false,
+      "column": "designation"
+    },
+    "status": {
+      "type": "StaffStatus",
+      "list": false,
+      "column": "status"
+    },
+    "joinedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "joinedAt"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    }
+  },
+  "Supplier": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "company": {
+      "type": "String",
+      "list": false,
+      "column": "company"
+    },
+    "phone": {
+      "type": "String",
+      "list": false,
+      "column": "phone"
+    },
+    "email": {
+      "type": "String",
+      "list": false,
+      "column": "email"
+    },
+    "address": {
+      "type": "String",
+      "list": false,
+      "column": "address"
+    },
+    "gstNumber": {
+      "type": "String",
+      "list": false,
+      "column": "gstNumber"
+    },
+    "status": {
+      "type": "ActiveStatus",
+      "list": false,
+      "column": "status"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "purchases": {
+      "type": "Purchase",
+      "list": true,
+      "column": "purchases",
+      "relation": true,
+      "from": "id",
+      "to": "supplierId",
+      "reverse": true
+    },
+    "ingredientBatches": {
+      "type": "IngredientBatch",
+      "list": true,
+      "column": "ingredientBatches",
+      "relation": true,
+      "from": "id",
+      "to": "supplierId",
+      "reverse": true
+    }
+  },
+  "Inventory": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "String",
+      "list": false,
+      "column": "unit"
+    },
+    "reorderLevel": {
+      "type": "Decimal",
+      "list": false,
+      "column": "reorderLevel"
+    },
+    "lastUpdatedById": {
+      "type": "String",
+      "list": false,
+      "column": "lastUpdatedById"
+    },
+    "updatedAtStock": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAtStock"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    },
+    "lastUpdatedBy": {
+      "type": "User",
+      "list": false,
+      "column": "lastUpdatedBy",
+      "relation": true,
+      "from": "lastUpdatedById",
+      "to": "id"
+    }
+  },
+  "StockLedger": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "type": {
+      "type": "StockType",
+      "list": false,
+      "column": "type"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "balanceAfter": {
+      "type": "Decimal",
+      "list": false,
+      "column": "balanceAfter"
+    },
+    "referenceType": {
+      "type": "StockReferenceType",
+      "list": false,
+      "column": "referenceType"
+    },
+    "referenceId": {
+      "type": "String",
+      "list": false,
+      "column": "referenceId"
+    },
+    "note": {
+      "type": "String",
+      "list": false,
+      "column": "note"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id"
+    }
+  },
+  "Order": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "orderNo": {
+      "type": "String",
+      "list": false,
+      "column": "orderNo"
+    },
+    "memberId": {
+      "type": "String",
+      "list": false,
+      "column": "memberId"
+    },
+    "subtotal": {
+      "type": "Decimal",
+      "list": false,
+      "column": "subtotal"
+    },
+    "tax": {
+      "type": "Decimal",
+      "list": false,
+      "column": "tax"
+    },
+    "discount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "discount"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "status": {
+      "type": "OrderStatus",
+      "list": false,
+      "column": "status"
+    },
+    "paymentStatus": {
+      "type": "OrderPaymentStatus",
+      "list": false,
+      "column": "paymentStatus"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "completedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "completedAt"
+    },
+    "cancelledAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "cancelledAt"
+    },
+    "paidAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "paidAt"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "member": {
+      "type": "User",
+      "list": false,
+      "column": "member",
+      "relation": true,
+      "from": "memberId",
+      "to": "id",
+      "relationName": "MemberOrders"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id",
+      "relationName": "CreatedOrders"
+    },
+    "items": {
+      "type": "OrderItem",
+      "list": true,
+      "column": "items",
+      "relation": true,
+      "from": "id",
+      "to": "orderId",
+      "reverse": true
+    },
+    "payment": {
+      "type": "Payment",
+      "list": false,
+      "column": "payment",
+      "relation": true,
+      "from": "id",
+      "to": "orderId",
+      "reverse": true
+    },
+    "invoice": {
+      "type": "Invoice",
+      "list": false,
+      "column": "invoice",
+      "relation": true,
+      "from": "id",
+      "to": "orderId",
+      "reverse": true
+    }
+  },
+  "OrderItem": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "orderId": {
+      "type": "String",
+      "list": false,
+      "column": "orderId"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "quantity": {
+      "type": "Int",
+      "list": false,
+      "column": "quantity"
+    },
+    "unitPrice": {
+      "type": "Decimal",
+      "list": false,
+      "column": "unitPrice"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "order": {
+      "type": "Order",
+      "list": false,
+      "column": "order",
+      "relation": true,
+      "from": "orderId",
+      "to": "id"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    }
+  },
+  "Payment": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "paymentNo": {
+      "type": "String",
+      "list": false,
+      "column": "paymentNo"
+    },
+    "orderId": {
+      "type": "String",
+      "list": false,
+      "column": "orderId"
+    },
+    "amount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "amount"
+    },
+    "method": {
+      "type": "PaymentMethod",
+      "list": false,
+      "column": "method"
+    },
+    "status": {
+      "type": "PaymentStatus",
+      "list": false,
+      "column": "status"
+    },
+    "transactionId": {
+      "type": "String",
+      "list": false,
+      "column": "transactionId"
+    },
+    "paidAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "paidAt"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "order": {
+      "type": "Order",
+      "list": false,
+      "column": "order",
+      "relation": true,
+      "from": "orderId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id"
+    }
+  },
+  "Invoice": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "invoiceNo": {
+      "type": "String",
+      "list": false,
+      "column": "invoiceNo"
+    },
+    "orderId": {
+      "type": "String",
+      "list": false,
+      "column": "orderId"
+    },
+    "memberId": {
+      "type": "String",
+      "list": false,
+      "column": "memberId"
+    },
+    "subtotal": {
+      "type": "Decimal",
+      "list": false,
+      "column": "subtotal"
+    },
+    "tax": {
+      "type": "Decimal",
+      "list": false,
+      "column": "tax"
+    },
+    "discount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "discount"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "status": {
+      "type": "InvoiceStatus",
+      "list": false,
+      "column": "status"
+    },
+    "approvalStatus": {
+      "type": "InvoiceApprovalStatus",
+      "list": false,
+      "column": "approvalStatus"
+    },
+    "issuedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "issuedAt"
+    },
+    "approvedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "approvedAt"
+    },
+    "approvedById": {
+      "type": "String",
+      "list": false,
+      "column": "approvedById"
+    },
+    "rejectedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "rejectedAt"
+    },
+    "rejectionReason": {
+      "type": "String",
+      "list": false,
+      "column": "rejectionReason"
+    },
+    "voidedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "voidedAt"
+    },
+    "voidReason": {
+      "type": "String",
+      "list": false,
+      "column": "voidReason"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "order": {
+      "type": "Order",
+      "list": false,
+      "column": "order",
+      "relation": true,
+      "from": "orderId",
+      "to": "id"
+    },
+    "member": {
+      "type": "User",
+      "list": false,
+      "column": "member",
+      "relation": true,
+      "from": "memberId",
+      "to": "id",
+      "relationName": "InvoiceMember"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id",
+      "relationName": "InvoiceCreatedBy"
+    },
+    "approvedBy": {
+      "type": "User",
+      "list": false,
+      "column": "approvedBy",
+      "relation": true,
+      "from": "approvedById",
+      "to": "id",
+      "relationName": "InvoiceApprovedBy"
+    },
+    "items": {
+      "type": "InvoiceItem",
+      "list": true,
+      "column": "items",
+      "relation": true,
+      "from": "id",
+      "to": "invoiceId",
+      "reverse": true
+    }
+  },
+  "InvoiceItem": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "invoiceId": {
+      "type": "String",
+      "list": false,
+      "column": "invoiceId"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "quantity": {
+      "type": "Int",
+      "list": false,
+      "column": "quantity"
+    },
+    "unitPrice": {
+      "type": "Decimal",
+      "list": false,
+      "column": "unitPrice"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "invoice": {
+      "type": "Invoice",
+      "list": false,
+      "column": "invoice",
+      "relation": true,
+      "from": "invoiceId",
+      "to": "id"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    }
+  },
+  "Purchase": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "purchaseNo": {
+      "type": "String",
+      "list": false,
+      "column": "purchaseNo"
+    },
+    "supplierId": {
+      "type": "String",
+      "list": false,
+      "column": "supplierId"
+    },
+    "subtotal": {
+      "type": "Decimal",
+      "list": false,
+      "column": "subtotal"
+    },
+    "tax": {
+      "type": "Decimal",
+      "list": false,
+      "column": "tax"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "status": {
+      "type": "PurchaseStatus",
+      "list": false,
+      "column": "status"
+    },
+    "invoiceNo": {
+      "type": "String",
+      "list": false,
+      "column": "invoiceNo"
+    },
+    "purchaseDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "purchaseDate"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "cancelledAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "cancelledAt"
+    },
+    "cancelledById": {
+      "type": "String",
+      "list": false,
+      "column": "cancelledById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "supplier": {
+      "type": "Supplier",
+      "list": false,
+      "column": "supplier",
+      "relation": true,
+      "from": "supplierId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id",
+      "relationName": "PurchaseCreatedBy"
+    },
+    "cancelledBy": {
+      "type": "User",
+      "list": false,
+      "column": "cancelledBy",
+      "relation": true,
+      "from": "cancelledById",
+      "to": "id",
+      "relationName": "PurchaseCancelledBy"
+    },
+    "items": {
+      "type": "PurchaseItem",
+      "list": true,
+      "column": "items",
+      "relation": true,
+      "from": "id",
+      "to": "purchaseId",
+      "reverse": true
+    }
+  },
+  "PurchaseItem": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "purchaseId": {
+      "type": "String",
+      "list": false,
+      "column": "purchaseId"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unitPrice": {
+      "type": "Decimal",
+      "list": false,
+      "column": "unitPrice"
+    },
+    "total": {
+      "type": "Decimal",
+      "list": false,
+      "column": "total"
+    },
+    "purchase": {
+      "type": "Purchase",
+      "list": false,
+      "column": "purchase",
+      "relation": true,
+      "from": "purchaseId",
+      "to": "id"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    }
+  },
+  "Notification": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "recipientId": {
+      "type": "String",
+      "list": false,
+      "column": "recipientId"
+    },
+    "title": {
+      "type": "String",
+      "list": false,
+      "column": "title"
+    },
+    "message": {
+      "type": "String",
+      "list": false,
+      "column": "message"
+    },
+    "type": {
+      "type": "NotificationType",
+      "list": false,
+      "column": "type"
+    },
+    "readAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "readAt"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "recipient": {
+      "type": "User",
+      "list": false,
+      "column": "recipient",
+      "relation": true,
+      "from": "recipientId",
+      "to": "id"
+    }
+  },
+  "Ingredient": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "sku": {
+      "type": "String",
+      "list": false,
+      "column": "sku"
+    },
+    "baseUnit": {
+      "type": "Unit",
+      "list": false,
+      "column": "baseUnit"
+    },
+    "costPerBaseUnit": {
+      "type": "Decimal",
+      "list": false,
+      "column": "costPerBaseUnit"
+    },
+    "reorderLevel": {
+      "type": "Decimal",
+      "list": false,
+      "column": "reorderLevel"
+    },
+    "active": {
+      "type": "Boolean",
+      "list": false,
+      "column": "active"
+    },
+    "expiryRequired": {
+      "type": "Boolean",
+      "list": false,
+      "column": "expiryRequired"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "batches": {
+      "type": "IngredientBatch",
+      "list": true,
+      "column": "batches",
+      "relation": true,
+      "from": "id",
+      "to": "ingredientId",
+      "reverse": true
+    },
+    "recipeIngredients": {
+      "type": "RecipeIngredient",
+      "list": true,
+      "column": "recipeIngredients",
+      "relation": true,
+      "from": "id",
+      "to": "ingredientId",
+      "reverse": true
+    },
+    "ledgers": {
+      "type": "IngredientLedger",
+      "list": true,
+      "column": "ledgers",
+      "relation": true,
+      "from": "id",
+      "to": "ingredientId",
+      "reverse": true
+    },
+    "wastages": {
+      "type": "Wastage",
+      "list": true,
+      "column": "wastages",
+      "relation": true,
+      "from": "id",
+      "to": "ingredientId",
+      "reverse": true
+    },
+    "productionConsumptions": {
+      "type": "ProductionIngredientConsumption",
+      "list": true,
+      "column": "productionConsumptions",
+      "relation": true,
+      "from": "id",
+      "to": "ingredientId",
+      "reverse": true
+    }
+  },
+  "IngredientBatch": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "batchNo": {
+      "type": "String",
+      "list": false,
+      "column": "batchNo"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
+    },
+    "unitCost": {
+      "type": "Decimal",
+      "list": false,
+      "column": "unitCost"
+    },
+    "receivedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "receivedAt"
+    },
+    "expiryDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "expiryDate"
+    },
+    "supplierId": {
+      "type": "String",
+      "list": false,
+      "column": "supplierId"
+    },
+    "active": {
+      "type": "Boolean",
+      "list": false,
+      "column": "active"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    },
+    "supplier": {
+      "type": "Supplier",
+      "list": false,
+      "column": "supplier",
+      "relation": true,
+      "from": "supplierId",
+      "to": "id"
+    },
+    "ledgers": {
+      "type": "IngredientLedger",
+      "list": true,
+      "column": "ledgers",
+      "relation": true,
+      "from": "id",
+      "to": "batchId",
+      "reverse": true
+    },
+    "wastages": {
+      "type": "Wastage",
+      "list": true,
+      "column": "wastages",
+      "relation": true,
+      "from": "id",
+      "to": "batchId",
+      "reverse": true
+    }
+  },
+  "IngredientLedger": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "batchId": {
+      "type": "String",
+      "list": false,
+      "column": "batchId"
+    },
+    "type": {
+      "type": "IngredientLedgerType",
+      "list": false,
+      "column": "type"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
+    },
+    "balanceAfter": {
+      "type": "Decimal",
+      "list": false,
+      "column": "balanceAfter"
+    },
+    "referenceType": {
+      "type": "IngredientReferenceType",
+      "list": false,
+      "column": "referenceType"
+    },
+    "referenceId": {
+      "type": "String",
+      "list": false,
+      "column": "referenceId"
+    },
+    "note": {
+      "type": "String",
+      "list": false,
+      "column": "note"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    },
+    "batch": {
+      "type": "IngredientBatch",
+      "list": false,
+      "column": "batch",
+      "relation": true,
+      "from": "batchId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id"
+    }
+  },
+  "Wastage": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "batchId": {
+      "type": "String",
+      "list": false,
+      "column": "batchId"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
+    },
+    "reason": {
+      "type": "WastageReason",
+      "list": false,
+      "column": "reason"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    },
+    "batch": {
+      "type": "IngredientBatch",
+      "list": false,
+      "column": "batch",
+      "relation": true,
+      "from": "batchId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id"
+    }
+  },
+  "Recipe": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "yieldQuantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "yieldQuantity"
+    },
+    "yieldUnit": {
+      "type": "YieldUnit",
+      "list": false,
+      "column": "yieldUnit"
+    },
+    "version": {
+      "type": "Int",
+      "list": false,
+      "column": "version"
+    },
+    "active": {
+      "type": "Boolean",
+      "list": false,
+      "column": "active"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    },
+    "ingredients": {
+      "type": "RecipeIngredient",
+      "list": true,
+      "column": "ingredients",
+      "relation": true,
+      "from": "id",
+      "to": "recipeId",
+      "reverse": true
+    }
+  },
+  "RecipeIngredient": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "recipeId": {
+      "type": "String",
+      "list": false,
+      "column": "recipeId"
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
+    },
+    "wastePercent": {
+      "type": "Decimal",
+      "list": false,
+      "column": "wastePercent"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "recipe": {
+      "type": "Recipe",
+      "list": false,
+      "column": "recipe",
+      "relation": true,
+      "from": "recipeId",
+      "to": "id"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    }
+  },
+  "ProductionBatch": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "batchNo": {
+      "type": "String",
+      "list": false,
+      "column": "batchNo"
+    },
+    "plannedQuantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "plannedQuantity"
+    },
+    "producedQuantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "producedQuantity"
+    },
+    "unit": {
+      "type": "YieldUnit",
+      "list": false,
+      "column": "unit"
+    },
+    "producedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "producedAt"
+    },
+    "expiryDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "expiryDate"
+    },
+    "status": {
+      "type": "ProductionStatus",
+      "list": false,
+      "column": "status"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "from": "foodId",
+      "to": "id"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "from": "createdById",
+      "to": "id"
+    },
+    "ingredientConsumption": {
+      "type": "ProductionIngredientConsumption",
+      "list": true,
+      "column": "ingredientConsumption",
+      "relation": true,
+      "from": "id",
+      "to": "productionBatchId",
+      "reverse": true
+    }
+  },
+  "ProductionIngredientConsumption": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "productionBatchId": {
+      "type": "String",
+      "list": false,
+      "column": "productionBatchId"
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
+    },
+    "productionBatch": {
+      "type": "ProductionBatch",
+      "list": false,
+      "column": "productionBatch",
+      "relation": true,
+      "from": "productionBatchId",
+      "to": "id"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    }
+  }
+}
