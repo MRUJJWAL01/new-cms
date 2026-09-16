@@ -23,6 +23,8 @@ import recipeRoutes from './routes/recipeRoutes.js';
 import ingredientRoutes from './routes/ingredientRoutes.js';
 import productionRoutes from './routes/productionRoutes.js';
 import foodCostRoutes from './routes/foodCostRoutes.js';
+import canteenRoutes from './routes/canteenRoutes.js';
+import contractRoutes from './routes/contractRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -47,6 +49,8 @@ app.use(cookieParser());
 app.use(systemRoutes);
 app.use('/api/v1', apiLimiter);
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/canteens', canteenRoutes);
+app.use('/api/v1/contracts', contractRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/foods', foodRoutes);
 app.use('/api/v1/members', memberRoutes);

@@ -1,3 +1,4 @@
+import { requireCanteen } from '../middleware/canteenContext.js';
 import {Router} from 'express';
 import {body,param,query} from 'express-validator';
 import {requireAuth,requireRoles} from '../middleware/auth.js';
@@ -5,7 +6,7 @@ import {validate} from '../middleware/validation.js';
 import {asyncHandler} from '../utils/asyncHandler.js';
 import * as c from '../controllers/invoiceController.js';
 const r=Router();
-r.use(requireAuth);
+r.use(requireAuth);r.use(requireCanteen);
 r.get('/',[query('approvalStatus').optional().isIn(['PENDING','APPROVED','REJECTED']),validate],asyncHandler(c.list));
 r.get('/order/:orderId',[param('orderId').isUUID(),validate],asyncHandler(c.byOrder));
 r.post('/:id/approve',requireRoles('MASTER_ADMIN','ADMIN'),[param('id').isUUID(),validate],asyncHandler(c.approve));

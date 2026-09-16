@@ -18,6 +18,7 @@ function orderPaymentStatus(status) {
 
 export async function list(req, res) {
   const where = {
+    order: { canteenId: req.canteenId },
     ...(req.query.status && { status: req.query.status }),
     ...(req.query.method && { method: req.query.method }),
     ...(req.query.order && { orderId: req.query.order })
@@ -27,7 +28,7 @@ export async function list(req, res) {
 }
 
 export async function getOne(req, res) {
-  const payment = await db.payment.findUnique({ where: { id: req.params.id }, include: inc });
+  const payment = await db.payment.findUnique({ where: { id: req.params.id, order: { canteenId: req.canteenId } }, include: inc });
   if (!payment) throw new ApiError(404, 'Payment not found');
   if (req.user.role === 'MEMBER' && payment.order.memberId !== req.user.id) throw new ApiError(403, 'Access denied');
   res.json({ success: true, data: { payment: out(payment) } });
@@ -42,7 +43,7 @@ export async function create(req, res) {
     // duplicate-payment check. The Payment.orderId unique constraint remains
     // the final database authority as a second line of defence.
     await lockOrder(tx, orderId);
-    const order = await tx.order.findUnique({ where: { id: orderId } });
+    const order = await tx.order.findFirst({ where: { id: orderId, canteenId: req.canteenId } });
     if (!order) throw new ApiError(404, 'Order not found');
 
     const existing = await tx.payment.findUnique({ where: { orderId } });
@@ -89,7 +90,7 @@ export async function updateStatus(req, res) {
 
   const payment = await db.$transaction(async (tx) => {
     await lockPayment(tx, req.params.id);
-    const existing = await tx.payment.findUnique({ where: { id: req.params.id } });
+    const existing = await tx.payment.findFirst({ where: { id: req.params.id, order: { canteenId: req.canteenId } } });
     if (!existing) throw new ApiError(404, 'Payment not found');
 
     // Lock the related Order before synchronizing its payment state. This keeps

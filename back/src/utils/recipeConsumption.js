@@ -10,7 +10,7 @@ const D = (value) => new Decimal(value ?? 0);
  * Returns false when the food has no active recipe so the caller can fall back to
  * finished-food inventory, matching the original MongoDB workflow.
  */
-export async function consumeRecipeForOrder({ tx, foodId, orderId, orderNo, quantity, userId }) {
+export async function consumeRecipeForOrder({ tx, foodId, orderId, orderNo, quantity, userId, canteenId }) {
   const recipe = await tx.recipe.findFirst({
     where: { foodId, active: true },
     include: { ingredients: { include: { ingredient: true } } },
@@ -32,7 +32,7 @@ export async function consumeRecipeForOrder({ tx, foodId, orderId, orderNo, quan
 
     // FEFO first; receivedAt is the FIFO tie-breaker. Non-expiring stock is last.
     const batches = await tx.ingredientBatch.findMany({
-      where: { ingredientId: ingredient.id, active: true, quantity: { gt: 0 } },
+      where: { ingredientId: ingredient.id, canteenId, active: true, quantity: { gt: 0 } },
       orderBy: [{ expiryDate: { sort: 'asc', nulls: 'last' } }, { receivedAt: 'asc' }],
     });
 
@@ -60,6 +60,7 @@ export async function consumeRecipeForOrder({ tx, foodId, orderId, orderNo, quan
           referenceId: orderId,
           note: `Order ${orderNo}`,
           createdById: userId,
+          canteenId,
         },
       });
       planned.push({ ingredientId: ingredient.id, batchId: batch.id, quantity: take, unit: ingredient.baseUnit });
@@ -71,9 +72,9 @@ export async function consumeRecipeForOrder({ tx, foodId, orderId, orderNo, quan
 }
 
 /** Restore only the original SALE_CONSUMPTION rows; RETURN rows are never re-read. */
-export async function reverseOrderRecipe({ tx, orderId, orderNo, userId }) {
+export async function reverseOrderRecipe({ tx, orderId, orderNo, userId, canteenId }) {
   const entries = await tx.ingredientLedger.findMany({
-    where: { referenceType: 'ORDER', referenceId: orderId, type: 'SALE_CONSUMPTION' },
+    where: { referenceType: 'ORDER', referenceId: orderId, type: 'SALE_CONSUMPTION', canteenId },
     orderBy: { createdAt: 'asc' },
   });
   for (const entry of entries) {
@@ -96,6 +97,7 @@ export async function reverseOrderRecipe({ tx, orderId, orderNo, userId }) {
         referenceId: orderId,
         note: `Cancelled ${orderNo}`,
         createdById: userId,
+        canteenId,
       },
     });
   }

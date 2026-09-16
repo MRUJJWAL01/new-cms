@@ -201,6 +201,19 @@
       "from": "id",
       "to": "createdById",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "RefreshToken": {
@@ -467,6 +480,19 @@
       "type": "DateTime",
       "list": false,
       "column": "updatedAt"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "Supplier": {
@@ -600,6 +626,19 @@
       "relation": true,
       "from": "lastUpdatedById",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "StockLedger": {
@@ -667,6 +706,19 @@
       "column": "createdBy",
       "relation": true,
       "from": "createdById",
+      "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
       "to": "id"
     }
   },
@@ -795,6 +847,19 @@
       "from": "id",
       "to": "orderId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "OrderItem": {
@@ -1247,6 +1312,59 @@
       "from": "id",
       "to": "purchaseId",
       "reverse": true
+    },
+    "invoiceDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "invoiceDate"
+    },
+    "purchaseType": {
+      "type": "String",
+      "list": false,
+      "column": "purchaseType"
+    },
+    "paymentMode": {
+      "type": "String",
+      "list": false,
+      "column": "paymentMode"
+    },
+    "paymentStatus": {
+      "type": "String",
+      "list": false,
+      "column": "paymentStatus"
+    },
+    "paidAmount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "paidAmount"
+    },
+    "otherCharges": {
+      "type": "Decimal",
+      "list": false,
+      "column": "otherCharges"
+    },
+    "discount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "discount"
+    },
+    "dueDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "dueDate"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "PurchaseItem": {
@@ -1300,6 +1418,21 @@
       "relation": true,
       "from": "foodId",
       "to": "id"
+    },
+    "itemName": {
+      "type": "String",
+      "list": false,
+      "column": "itemName"
+    },
+    "batchNo": {
+      "type": "String",
+      "list": false,
+      "column": "batchNo"
+    },
+    "unit": {
+      "type": "String",
+      "list": false,
+      "column": "unit"
     }
   },
   "Notification": {
@@ -1543,6 +1676,19 @@
       "from": "id",
       "to": "batchId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "IngredientLedger": {
@@ -1634,6 +1780,19 @@
       "relation": true,
       "from": "createdById",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "Wastage": {
@@ -1709,6 +1868,19 @@
       "column": "createdBy",
       "relation": true,
       "from": "createdById",
+      "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
       "to": "id"
     }
   },
@@ -1919,6 +2091,19 @@
       "from": "id",
       "to": "productionBatchId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "ProductionIngredientConsumption": {
@@ -1966,6 +2151,161 @@
       "column": "ingredient",
       "relation": true,
       "from": "ingredientId",
+      "to": "id"
+    }
+  },
+  "Canteen": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "canteenCode": {
+      "type": "String",
+      "list": false,
+      "column": "canteenCode"
+    },
+    "name": {
+      "type": "String",
+      "list": false,
+      "column": "name"
+    },
+    "companyName": {
+      "type": "String",
+      "list": false,
+      "column": "companyName"
+    },
+    "location": {
+      "type": "String",
+      "list": false,
+      "column": "location"
+    },
+    "address": {
+      "type": "String",
+      "list": false,
+      "column": "address"
+    },
+    "contactPerson": {
+      "type": "String",
+      "list": false,
+      "column": "contactPerson"
+    },
+    "phone": {
+      "type": "String",
+      "list": false,
+      "column": "phone"
+    },
+    "email": {
+      "type": "String",
+      "list": false,
+      "column": "email"
+    },
+    "status": {
+      "type": "String",
+      "list": false,
+      "column": "status"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "contracts": {
+      "type": "Contract",
+      "list": true,
+      "column": "contracts",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "reverse": true
+    },
+    "staff": {
+      "type": "Staff",
+      "list": true,
+      "column": "staff",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "reverse": true
+    }
+  },
+  "Contract": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "contractNo": {
+      "type": "String",
+      "list": false,
+      "column": "contractNo"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "title": {
+      "type": "String",
+      "list": false,
+      "column": "title"
+    },
+    "startDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "startDate"
+    },
+    "endDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "endDate"
+    },
+    "status": {
+      "type": "String",
+      "list": false,
+      "column": "status"
+    },
+    "contractValue": {
+      "type": "Decimal",
+      "list": false,
+      "column": "contractValue"
+    },
+    "billingType": {
+      "type": "String",
+      "list": false,
+      "column": "billingType"
+    },
+    "billingCycle": {
+      "type": "String",
+      "list": false,
+      "column": "billingCycle"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
       "to": "id"
     }
   }

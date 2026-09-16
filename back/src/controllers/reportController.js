@@ -14,14 +14,14 @@ export async function dashboard(req, res) {
   const { from, to } = range(req);
   const createdAt = { gte: from, lte: to };
   const [orders, completed, cancelled, foods, members, low, revenue, purchases] = await Promise.all([
-    db.order.count({ where: { createdAt } }),
-    db.order.count({ where: { createdAt, status: 'COMPLETED' } }),
-    db.order.count({ where: { createdAt, status: 'CANCELLED' } }),
+    db.order.count({ where: { createdAt, canteenId:req.canteenId } }),
+    db.order.count({ where: { createdAt, canteenId:req.canteenId, status: 'COMPLETED' } }),
+    db.order.count({ where: { createdAt, canteenId:req.canteenId, status: 'CANCELLED' } }),
     db.food.count({ where: { status: 'ACTIVE' } }),
     db.user.count({ where: { role: 'MEMBER', status: 'ACTIVE' } }),
-    db.$queryRaw`SELECT count(*)::int AS count FROM "Inventory" WHERE quantity <= "reorderLevel"`,
-    db.order.aggregate({ _sum: { total: true }, where: { createdAt, status: { not: 'CANCELLED' } } }),
-    db.purchase.aggregate({ _sum: { total: true }, where: { createdAt } }),
+    db.$queryRaw`SELECT count(*)::int AS count FROM "Inventory" WHERE "canteenId"=${req.canteenId}::uuid AND quantity <= "reorderLevel"`,
+    db.order.aggregate({ _sum: { total: true }, where: { createdAt, canteenId:req.canteenId, status: { not: 'CANCELLED' } } }),
+    db.purchase.aggregate({ _sum: { total: true }, where: { createdAt, canteenId:req.canteenId } }),
   ]);
 
   res.json({ success: true, data: serialize({
@@ -44,7 +44,7 @@ export async function sales(req, res) {
            COALESCE(sum(tax), 0) AS tax,
            COALESCE(sum(discount), 0) AS discount
     FROM "Order"
-    WHERE status <> 'CANCELLED' AND "createdAt" BETWEEN ${from} AND ${to}
+    WHERE "canteenId"=${req.canteenId}::uuid AND status <> 'CANCELLED' AND "createdAt" BETWEEN ${from} AND ${to}
     GROUP BY 1 ORDER BY 1`;
   res.json({ success: true, data: serialize({ from, to, rows }) });
 }
@@ -56,7 +56,7 @@ export async function topFoods(req, res) {
            sum(oi.quantity)::int AS quantity, COALESCE(sum(oi.total), 0) AS sales
     FROM "OrderItem" oi
     JOIN "Order" o ON o.id = oi."orderId"
-    WHERE o.status <> 'CANCELLED' AND o."createdAt" BETWEEN ${from} AND ${to}
+    WHERE o."canteenId"=${req.canteenId}::uuid AND o.status <> 'CANCELLED' AND o."createdAt" BETWEEN ${from} AND ${to}
     GROUP BY oi."foodId" ORDER BY quantity DESC LIMIT 10`;
   res.json({ success: true, data: { from, to, foods: serialize(rows) } });
 }
@@ -72,12 +72,13 @@ export async function inventory(req, res) {
              (i.quantity <= i."reorderLevel") AS "isLowStock"
       FROM "Inventory" i
       JOIN "Food" f ON f.id = i."foodId"
+      WHERE i."canteenId"=${req.canteenId}::uuid
       ORDER BY i.quantity ASC`,
     db.$queryRaw`
       SELECT COALESCE(sum(i.quantity), 0) AS "totalUnits",
              COALESCE(sum(i.quantity * f.price), 0) AS "stockValue",
              count(*) FILTER (WHERE i.quantity <= i."reorderLevel")::int AS "lowStockCount"
-      FROM "Inventory" i JOIN "Food" f ON f.id = i."foodId"`,
+      FROM "Inventory" i JOIN "Food" f ON f.id = i."foodId" WHERE i."canteenId"=${req.canteenId}::uuid`,
   ]);
 
   const rows = serialize(items).map((row) => legacy(row, { food: 'food' }));

@@ -9,7 +9,7 @@ if (env.nodeEnv === 'production') {
 
 const seedPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@12345';
 
-const upsertFood = async ({ name, price, categoryId, quantity, reorderLevel = 10, adminId }) => {
+const upsertFood = async ({ name, price, categoryId, quantity, reorderLevel = 10, adminId, canteenId }) => {
   let food = await db.food.findFirst({ where: { name, categoryId } });
   if (food) {
     food = await db.food.update({
@@ -21,9 +21,9 @@ const upsertFood = async ({ name, price, categoryId, quantity, reorderLevel = 10
   }
 
   await db.inventory.upsert({
-    where: { foodId: food.id },
+    where: { foodId: food.id, canteenId },
     update: { quantity, reorderLevel, lastUpdatedById: adminId, updatedAtStock: new Date() },
-    create: { foodId: food.id, quantity, reorderLevel, lastUpdatedById: adminId },
+    create: { foodId: food.id, canteenId, quantity, reorderLevel, lastUpdatedById: adminId },
   });
   return food;
 };
@@ -31,6 +31,8 @@ const upsertFood = async ({ name, price, categoryId, quantity, reorderLevel = 10
 await connectDB();
 try {
   const passwordHash = await bcrypt.hash(seedPassword, env.bcryptRounds);
+  const defaultCanteen = await db.canteen.findFirst({ where: { canteenCode: 'CAN-000001' } });
+  if (!defaultCanteen) throw new Error('Default canteen missing; run migrations before seed');
 
   // Development-only identities. Updating passwordHash makes reruns deterministic
   // when SEED_ADMIN_PASSWORD changes in a local/demo environment.
@@ -85,6 +87,7 @@ try {
       quantity: row.quantity,
       reorderLevel: row.reorderLevel,
       adminId: admin.id,
+      canteenId: defaultCanteen.id,
     });
   }
 
