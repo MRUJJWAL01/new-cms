@@ -19,7 +19,7 @@ services:
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://cmfrontend-lemon.vercel.app
+        value: https://cmfrontend-lemon.vercel.app,https://krishnafacility.in,https://www.krishnafacility.in
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAME_SITE

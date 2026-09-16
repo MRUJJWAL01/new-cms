@@ -9,6 +9,8 @@ import logs from '../config/logger.js';
 
 const allowedOrigins = new Set([
   'https://cmfrontend-lemon.vercel.app',
+  'https://krishnafacility.in',
+  'https://www.krishnafacility.in',
   ...env.corsOrigin.split(',').map((value) => value.trim().replace(/\/$/, '')).filter(Boolean)
 ]);
 logs.info({ originCount: allowedOrigins.size }, 'CORS allowlist configured');
