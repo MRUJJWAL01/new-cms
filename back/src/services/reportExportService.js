@@ -82,6 +82,7 @@ export async function writeDailySalesExpense(output, { canteenId, from, to, days
 }
 
 export async function writeStockConsumption(output, { canteenId, from, to, days }) {
+  const fixedColumns = 6, dayWidth = 7, totalColumns = fixedColumns + (days.length * dayWidth) + 6;
   const [name, ingredients, opening, purchases, consumption, closing] = await Promise.all([
     canteenName(canteenId),
     db.$queryRawSql('SELECT id,name,"baseUnit",COALESCE("costPerBaseUnit",0) rate FROM "Ingredient" WHERE "canteenId"=$1::uuid AND active=true ORDER BY name', [canteenId]),
@@ -92,7 +93,6 @@ export async function writeStockConsumption(output, { canteenId, from, to, days 
   ]);
   const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
   const sheet = workbook.addWorksheet('Stock Consumption', { views: [{ state: 'frozen', xSplit: fixedColumns, ySplit: 6 }] });
-  const fixedColumns = 6, dayWidth = 7, totalColumns = fixedColumns + (days.length * dayWidth) + 6;
   configureSheet(sheet); styleTitle(sheet, 'STOCK CONSUMPTION & BALANCE REPORT', name, from, to, totalColumns);
   const baseHeaders = ['S.No.', 'Item Name', 'UOM', 'Opening Qty', 'Purchase Qty', 'Rate'];
   baseHeaders.forEach((header, index) => { sheet.mergeCells(5, index + 1, 6, index + 1); sheet.getCell(5, index + 1).value = header; });
