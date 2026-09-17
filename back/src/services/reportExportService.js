@@ -1,0 +1,111 @@
+import ExcelJS from 'exceljs';
+import { db } from '../config/db.js';
+import { ApiError } from '../utils/apiError.js';
+
+const MAX_DAYS = 366;
+const cashCategories = ['Breakfast', 'Lunch', 'Snacks', 'Dinner', 'Night'];
+const companyCategories = ['Breakfast', 'Lunch', 'Snacks', 'APR.', 'Extra Food'];
+const expenseCategories = ['GROCERY', 'VEG.', 'GAS', 'FUEL', 'Other'];
+const n = (value) => Number(value || 0);
+const key = (value) => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
+const asDate = (value) => new Date(`${value}T00:00:00.000Z`);
+const dateKey = (value) => new Date(value).toISOString().slice(0, 10);
+const dateLabel = (value) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(asDate(value));
+
+export function exportRange(query) {
+  const from = String(query.from || '').trim();
+  const to = String(query.to || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new ApiError(400, 'Choose a valid From and To date for the export');
+  if (from > to) throw new ApiError(400, 'From date cannot be after To date');
+  const days = [];
+  for (let cursor = asDate(from), end = asDate(to); cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) days.push(cursor.toISOString().slice(0, 10));
+  if (days.length > MAX_DAYS) throw new ApiError(400, `Excel exports are limited to ${MAX_DAYS} days at a time`);
+  return { from, to, days };
+}
+
+function configureSheet(sheet) {
+  sheet.properties.defaultRowHeight = 18;
+  sheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+}
+
+function styleHeader(row, fill = '1F4E78') {
+  row.eachCell({ includeEmpty: true }, (cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = { bottom: { style: 'thin', color: { argb: 'FFB8C6D1' } } };
+  });
+}
+
+function styleTitle(sheet, title, canteenName, from, to, endColumn) {
+  sheet.mergeCells(1, 1, 1, endColumn); sheet.getCell(1, 1).value = title;
+  sheet.mergeCells(2, 1, 2, endColumn); sheet.getCell(2, 1).value = canteenName || 'Selected canteen';
+  sheet.mergeCells(3, 1, 3, endColumn); sheet.getCell(3, 1).value = `${dateLabel(from)} to ${dateLabel(to)}`;
+  for (const row of [1, 2, 3]) { const cell = sheet.getCell(row, 1); cell.font = { bold: true, size: row === 1 ? 15 : 11, color: { argb: row === 1 ? 'FFFFFFFF' : 'FF1F2937' } }; cell.alignment = { horizontal: 'center' }; }
+  sheet.getCell(1, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF17365D' } };
+}
+
+function finishWorkbook(workbook) { return workbook.commit(); }
+
+async function canteenName(canteenId) {
+  const rows = await db.$queryRawSql('SELECT name, "siteName" FROM "Canteen" WHERE id=$1::uuid', [canteenId]);
+  return rows[0] ? [rows[0].name, rows[0].siteName].filter(Boolean).join(' — ') : 'Selected canteen';
+}
+
+function downloadName(prefix, from, to) { return `${prefix}-${from}-to-${to}.xlsx`; }
+
+export async function writeDailySalesExpense(output, { canteenId, from, to, days }) {
+  const [name, sales, expenses] = await Promise.all([
+    canteenName(canteenId),
+    db.$queryRawSql(`SELECT to_char(s."saleDate",'YYYY-MM-DD') date,e.category,e.channel,e.amount FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=$3::uuid AND s."saleDate" BETWEEN $1::date AND $2::date ORDER BY s."saleDate",e.category`, [from, to, canteenId]),
+    db.$queryRawSql(`SELECT to_char("expenseDate",'YYYY-MM-DD') date,category,amount FROM "ManualExpense" WHERE "canteenId"=$3::uuid AND status='ACTIVE' AND "expenseDate" BETWEEN $1::date AND $2::date ORDER BY "expenseDate",category`, [from, to, canteenId]),
+  ]);
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
+  const sheet = workbook.addWorksheet('Daily Sales & Expense', { views: [{ state: 'frozen', xSplit: 1, ySplit: 5 }] });
+  configureSheet(sheet);
+  const columns = 1 + cashCategories.length + 1 + companyCategories.length + 1 + expenseCategories.length + 1 + 1;
+  styleTitle(sheet, 'DAILY SALE & EXPENSE REPORT', name, from, to, columns);
+  sheet.mergeCells(5, 1, 6, 1); sheet.getCell(5, 1).value = 'Date';
+  let column = 2;
+  const groups = [['Cash', cashCategories], ['Bill To Company', companyCategories], ['Expense', expenseCategories]];
+  for (const [label, categories] of groups) { sheet.mergeCells(5, column, 5, column + categories.length); sheet.getCell(5, column).value = label; for (const category of categories) sheet.getCell(6, column++).value = category; sheet.getCell(6, column++).value = 'Total'; }
+  sheet.mergeCells(5, column, 6, column); sheet.getCell(5, column++).value = 'Total Cash + BTC';
+  styleHeader(sheet.getRow(5)); styleHeader(sheet.getRow(6), '38678F');
+  const byDate = new Map(days.map((day) => [day, { cash: {}, company: {}, expenses: {} }]));
+  for (const sale of sales) { const row = byDate.get(sale.date); if (!row) continue; const target = sale.channel === 'BILL_TO_COMPANY' ? row.company : row.cash; target[key(sale.category)] = n(target[key(sale.category)]) + n(sale.amount); }
+  for (const expense of expenses) { const row = byDate.get(expense.date); if (!row) continue; const raw = key(expense.category); const category = raw.includes('GROCERY') ? 'GROCERY' : raw.includes('VEG') ? 'VEG.' : raw.includes('GAS') ? 'GAS' : raw.includes('FUEL') ? 'FUEL' : 'OTHER'; row.expenses[category] = n(row.expenses[category]) + n(expense.amount); }
+  for (const day of days) { const source = byDate.get(day); const values = [dateLabel(day)]; let cashTotal = 0, companyTotal = 0, expenseTotal = 0; for (const category of cashCategories) { const amount = n(source.cash[key(category)]); values.push(amount); cashTotal += amount; } values.push(cashTotal); for (const category of companyCategories) { const amount = n(source.company[key(category)]); values.push(amount); companyTotal += amount; } values.push(companyTotal); for (const category of expenseCategories) { const amount = n(source.expenses[key(category)]); values.push(amount); expenseTotal += amount; } values.push(expenseTotal, cashTotal + companyTotal); const row = sheet.addRow(values); row.eachCell((cell, index) => { if (index > 1) cell.numFmt = '#,##0.00'; }); }
+  sheet.addRow([]); const total = sheet.addRow(['Grand Total']); for (let index = 2; index <= columns; index += 1) total.getCell(index).value = { formula: `SUM(${sheet.getColumn(index).letter}7:${sheet.getColumn(index).letter}${sheet.rowCount - 1})` }; total.eachCell((cell) => { cell.font = { bold: true }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9EAF7' } }; if (cell.col > 1) cell.numFmt = '#,##0.00'; });
+  sheet.getColumn(1).width = 14; for (let index = 2; index <= columns; index += 1) sheet.getColumn(index).width = 14;
+  await finishWorkbook(workbook);
+  return downloadName('daily-sales-expense', from, to);
+}
+
+export async function writeStockConsumption(output, { canteenId, from, to, days }) {
+  const [name, ingredients, opening, purchases, consumption, closing] = await Promise.all([
+    canteenName(canteenId),
+    db.$queryRawSql('SELECT id,name,"baseUnit",COALESCE("costPerBaseUnit",0) rate FROM "Ingredient" WHERE "canteenId"=$1::uuid AND active=true ORDER BY name', [canteenId]),
+    db.$queryRawSql(`SELECT "ingredientId" id,COALESCE(sum(quantity),0) quantity FROM "IngredientLedger" WHERE "canteenId"=$2::uuid AND COALESCE("movementDate","createdAt"::date)<$1::date GROUP BY "ingredientId"`, [from, canteenId]),
+    db.$queryRawSql(`SELECT "ingredientId" id,to_char(COALESCE("movementDate","createdAt"::date),'YYYY-MM-DD') date,COALESCE(sum(quantity),0) quantity FROM "IngredientLedger" WHERE "canteenId"=$3::uuid AND type='PURCHASE' AND COALESCE("movementDate","createdAt"::date) BETWEEN $1::date AND $2::date GROUP BY "ingredientId",COALESCE("movementDate","createdAt"::date)`, [from, to, canteenId]),
+    db.$queryRawSql(`SELECT "ingredientId" id,to_char("consumptionDate",'YYYY-MM-DD') date,rate,"aQty","bQty","cQty" FROM "DailyConsumption" WHERE "canteenId"=$3::uuid AND status='ACTIVE' AND "consumptionDate" BETWEEN $1::date AND $2::date`, [from, to, canteenId]),
+    db.$queryRawSql(`SELECT "ingredientId" id,COALESCE(sum(quantity),0) quantity FROM "IngredientLedger" WHERE "canteenId"=$2::uuid AND COALESCE("movementDate","createdAt"::date)<=$1::date GROUP BY "ingredientId"`, [to, canteenId]),
+  ]);
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
+  const sheet = workbook.addWorksheet('Stock Consumption', { views: [{ state: 'frozen', xSplit: fixedColumns, ySplit: 6 }] });
+  const fixedColumns = 6, dayWidth = 7, totalColumns = fixedColumns + (days.length * dayWidth) + 6;
+  configureSheet(sheet); styleTitle(sheet, 'STOCK CONSUMPTION & BALANCE REPORT', name, from, to, totalColumns);
+  const baseHeaders = ['S.No.', 'Item Name', 'UOM', 'Opening Qty', 'Purchase Qty', 'Rate'];
+  baseHeaders.forEach((header, index) => { sheet.mergeCells(5, index + 1, 6, index + 1); sheet.getCell(5, index + 1).value = header; });
+  let column = fixedColumns + 1;
+  for (const day of days) { sheet.mergeCells(5, column, 5, column + dayWidth - 1); sheet.getCell(5, column).value = dateLabel(day); ['A Qty', 'A Amt', 'B Qty', 'B Amt', 'C Qty', 'C Amt', 'Total Amt'].forEach((header, offset) => { sheet.getCell(6, column + offset).value = header; }); column += dayWidth; }
+  const endingHeaders = ['Consumed Qty', 'Consumed Amt', 'Available Qty', 'Available Amt', 'Balance Qty', 'Balance Amt'];
+  endingHeaders.forEach((header, offset) => { sheet.mergeCells(5, column + offset, 6, column + offset); sheet.getCell(5, column + offset).value = header; });
+  styleHeader(sheet.getRow(5)); styleHeader(sheet.getRow(6), '38678F');
+  const openingByItem = new Map(opening.map((row) => [row.id, n(row.quantity)])); const closingByItem = new Map(closing.map((row) => [row.id, n(row.quantity)]));
+  const purchasesByItem = new Map(); for (const row of purchases) { const bucket = purchasesByItem.get(row.id) || new Map(); bucket.set(row.date, n(bucket.get(row.date)) + n(row.quantity)); purchasesByItem.set(row.id, bucket); }
+  const consumptionByItem = new Map(); for (const row of consumption) { const bucket = consumptionByItem.get(row.id) || new Map(); bucket.set(row.date, { a: n(row.aQty), b: n(row.bQty), c: n(row.cQty), rate: n(row.rate) }); consumptionByItem.set(row.id, bucket); }
+  ingredients.forEach((item, itemIndex) => { const itemPurchases = purchasesByItem.get(item.id) || new Map(); const itemConsumption = consumptionByItem.get(item.id) || new Map(); const openingQty = n(openingByItem.get(item.id)); const purchaseQty = [...itemPurchases.values()].reduce((sum, amount) => sum + amount, 0); const fallbackRate = n(item.rate); let consumedQty = 0, consumedAmount = 0; const values = [itemIndex + 1, item.name, item.baseUnit, openingQty, purchaseQty, fallbackRate]; for (const day of days) { const record = itemConsumption.get(day) || { a: 0, b: 0, c: 0, rate: fallbackRate }; const amountRate = record.rate || fallbackRate; const total = record.a + record.b + record.c; values.push(record.a, record.a * amountRate, record.b, record.b * amountRate, record.c, record.c * amountRate, total * amountRate); consumedQty += total; consumedAmount += total * amountRate; } const availableQty = openingQty + purchaseQty; const balanceQty = n(closingByItem.get(item.id)); values.push(consumedQty, consumedAmount, availableQty, availableQty * fallbackRate, balanceQty, balanceQty * fallbackRate); const row = sheet.addRow(values); row.eachCell((cell, index) => { if (index !== 1 && index !== 2 && index !== 3) cell.numFmt = '#,##0.000'; }); });
+  for (const [index, width] of [[1, 8], [2, 28], [3, 10], [4, 13], [5, 14], [6, 12]]) sheet.getColumn(index).width = width; for (let index = fixedColumns + 1; index <= totalColumns; index += 1) sheet.getColumn(index).width = 12;
+  await finishWorkbook(workbook);
+  return downloadName('stock-consumption-balance', from, to);
+}
