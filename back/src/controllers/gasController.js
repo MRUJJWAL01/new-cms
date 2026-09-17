@@ -1,0 +1,25 @@
+import {db} from '../config/db.js';
+import {ApiError} from '../utils/apiError.js';
+const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+const num=v=>Number(v||0);
+export async function list(req,res){
+  const date=validDate(req.query.date)?req.query.date:null;
+  const from=validDate(req.query.from)?req.query.from:null, to=validDate(req.query.to)?req.query.to:null;
+  const rows=await db.$queryRaw`SELECT g.*,u.name AS "createdByName" FROM "GasMovement" g LEFT JOIN "User" u ON u.id=g."createdById" WHERE g."canteenId"=${req.canteenId}::uuid AND (${date}::date IS NULL OR g."movementDate"=${date}::date) AND (${from}::date IS NULL OR g."movementDate">=${from}::date) AND (${to}::date IS NULL OR g."movementDate"<=${to}::date) ORDER BY g."movementDate" DESC,g."createdAt" DESC LIMIT 500`;
+  res.json({success:true,data:{movements:rows.map(x=>({...x,quantity:num(x.quantity),rate:num(x.rate),amount:num(x.amount)}))}});
+}
+export async function daily(req,res){
+  const date=validDate(req.query.date)?req.query.date:new Date().toISOString().slice(0,10);
+  const rows=await db.$queryRaw`SELECT COALESCE(sum(CASE WHEN "movementDate"<${date}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<${date}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) opening,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='INWARD' THEN quantity ELSE 0 END),0) inward,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='OUTWARD' THEN quantity ELSE 0 END),0) outward,COALESCE(sum(CASE WHEN "movementDate"<=${date}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<=${date}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) closing,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='INWARD' THEN amount ELSE 0 END),0) "inwardAmount" FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid`;
+  const x=rows[0]||{};res.json({success:true,data:{date,opening:num(x.opening),inward:num(x.inward),outward:num(x.outward),closing:num(x.closing),inwardAmount:num(x.inwardAmount)}});
+}
+export async function create(req,res){
+  const {date,direction,unit,reference,notes}=req.body, quantity=num(req.body.quantity),rate=num(req.body.rate);
+  const amount=Math.round(quantity*rate*100)/100;
+  if(direction==='OUTWARD'){
+    const b=await db.$queryRaw`SELECT COALESCE(sum(CASE WHEN direction='INWARD' THEN quantity ELSE -quantity END),0) balance FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid AND "movementDate"<=${date}::date`;
+    if(num(b[0]?.balance)<quantity)throw new ApiError(409,'Gas outward quantity exceeds available gas balance');
+  }
+  const rows=await db.$queryRaw`INSERT INTO "GasMovement" ("canteenId","movementDate",direction,quantity,unit,rate,amount,reference,notes,"createdById") VALUES (${req.canteenId}::uuid,${date}::date,${direction},${quantity}::decimal,${unit},${rate}::decimal,${amount}::decimal,${String(reference||'').trim()||null},${String(notes||'').trim()||null},${req.user.id}::uuid) RETURNING *`;
+  res.status(201).json({success:true,message:'Gas movement recorded',data:{movement:{...rows[0],quantity,rate,amount}}});
+}

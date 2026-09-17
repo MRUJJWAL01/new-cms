@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+test('Part 8 uses category-centric daily sales with employee/cash and company contribution',()=>{const c=read('../src/controllers/dailySaleController.js');assert.match(c,/Breakfast.*Lunch.*Snacks.*Dinner.*Night.*Extra Food/s);assert.match(c,/cashAmount/);assert.match(c,/billToCompanyAmount/);assert.match(c,/couponRate/);assert.match(c,/couponQuantity/);assert.match(c,/rate × coupon quantity/)});
+test('coupon fields are limited to applicable categories and totals are server calculated',()=>{const c=read('../src/controllers/dailySaleController.js');assert.match(c,/COUPON_CATEGORIES=new Set\(\['Lunch','Extra Food'\]\)/);assert.match(c,/Coupon fields are not applicable/);assert.match(c,/totals:\{cash,billToCompany,total:cash\+billToCompany\}/)});
+test('legacy channel entries remain supported for historical compatibility',()=>{const c=read('../src/controllers/dailySaleController.js');assert.match(c,/cleanLegacyEntries/);assert.match(c,/Array\.isArray\(body\.categories\).*cleanLegacyEntries/s)});

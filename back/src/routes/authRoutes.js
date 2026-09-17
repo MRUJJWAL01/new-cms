@@ -3,7 +3,7 @@ import { body } from 'express-validator';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { authLimiter } from '../middleware/security.js';
 import { validate } from '../middleware/validation.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAuthForPasswordChange } from '../middleware/auth.js';
 import * as controller from '../controllers/authController.js';
 
 const router = Router();
@@ -28,8 +28,12 @@ router.post(
   asyncHandler(controller.login)
 );
 
+router.post('/forgot-password', authLimiter, [email], validate, asyncHandler(controller.forgotPassword));
+router.post('/reset-password', authLimiter, [body('token').isString().isLength({min:20,max:500}), body('newPassword').isString().isLength({min:8,max:128})], validate, asyncHandler(controller.resetPassword));
+
 router.post('/refresh', authLimiter, asyncHandler(controller.refresh));
 router.post('/logout', asyncHandler(controller.logout));
-router.get('/me', requireAuth, asyncHandler(controller.me));
+router.post('/change-password', requireAuthForPasswordChange, [body('currentPassword').isString().isLength({min:8,max:128}),body('newPassword').isString().isLength({min:8,max:128})], validate, asyncHandler(controller.changePassword));
+router.get('/me', requireAuthForPasswordChange, asyncHandler(controller.me));
 
 export default router;

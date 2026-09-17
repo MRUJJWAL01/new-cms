@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+const c=fs.readFileSync('src/controllers/ingredientController.js','utf8'),r=fs.readFileSync('src/routes/ingredientRoutes.js','utf8'),m=fs.readFileSync('neon/migrations/20260917123000_stock_adjustment_audit/migration.sql','utf8');
+test('adjustment captures date direction reason notes and audit history',()=>{for(const x of ['movementDate','adjustmentReason','adjustmentNotes'])assert.match(m,new RegExp(x));assert.match(r,/direction.*INCREASE.*DECREASE/s);assert.match(r,/PHYSICAL_MISMATCH.*WASTAGE.*DAMAGE.*CORRECTION.*OTHER/s);assert.match(c,/adjustmentHistory/);});
+test('daily stock uses business movement date and adjustments remain canteen scoped',()=>{assert.match(c,/COALESCE\(l\."movementDate"/);assert.match(c,/l\."canteenId"=\$\{req\.canteenId\}/);assert.match(c,/Adjustment would make stock negative/);});

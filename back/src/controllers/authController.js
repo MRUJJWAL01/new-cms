@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { db } from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import {
@@ -9,6 +10,7 @@ import {
   verifyRefreshToken
 } from '../utils/tokens.js';
 import env from '../config/env.js';
+import { sendPasswordResetEmail } from '../services/onboardingEmailService.js';
 
 function durationToMs(value) {
   const match = String(value).trim().match(/^(\d+)(s|m|h|d)$/i);
@@ -105,8 +107,8 @@ export async function login(req, res) {
   setRefreshCookie(res, tokens.refreshToken);
   res.json({
     success: true,
-    message: 'Login successful',
-    data: { user: publicUser(user), accessToken: tokens.accessToken }
+    message: user.mustChangePassword ? 'Password change required' : 'Login successful',
+    data: { user: publicUser(user), accessToken: tokens.accessToken, passwordChangeRequired: Boolean(user.mustChangePassword) }
   });
 }
 
@@ -182,5 +184,60 @@ export async function logout(req, res) {
 }
 
 export async function me(req, res) {
-  res.json({ success: true, data: { user: publicUser(req.user) } });
+  const assignments=await db.userCanteen.findMany({where:{userId:req.user.id},include:{canteen:{select:{id:true,name:true,code:true,siteName:true,location:true,status:true}}}});
+  const canteens=assignments.map(a=>a.canteen).filter(c=>c?.status==='ACTIVE');
+  res.json({ success: true, data: { user: {...publicUser(req.user),canteens} } });
+}
+
+export async function changePassword(req,res){
+  const user=await db.user.findUnique({where:{id:req.user.id}});
+  if(!user||user.status!=='ACTIVE')throw new ApiError(401,'User is not active');
+  if(!(await bcrypt.compare(req.body.currentPassword,user.passwordHash)))throw new ApiError(400,'Current password is incorrect');
+  if(await bcrypt.compare(req.body.newPassword,user.passwordHash))throw new ApiError(400,'New password must be different from the temporary password');
+  const passwordHash=await bcrypt.hash(req.body.newPassword,env.bcryptRounds);
+  await db.$transaction(async tx=>{await tx.user.update({where:{id:user.id},data:{passwordHash,mustChangePassword:false,passwordChangedAt:new Date()}});await tx.refreshToken.deleteMany({where:{userId:user.id}})});
+  clearRefreshCookie(res);res.json({success:true,message:'Password changed successfully. Please sign in again.'});
+}
+
+
+const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
+const FORGOT_PASSWORD_MESSAGE = 'If an active account exists for that email, a password reset link has been sent.';
+
+export async function forgotPassword(req,res){
+  const email=String(req.body.email).trim().toLowerCase();
+  const user=await db.user.findUnique({where:{email}});
+  // Always return the same response so this endpoint cannot be used to enumerate accounts.
+  if(!user || user.status!=='ACTIVE'){return res.json({success:true,message:FORGOT_PASSWORD_MESSAGE});}
+  const token=crypto.randomBytes(32).toString('base64url');
+  const tokenHash=hashToken(token);
+  await db.$transaction(async tx=>{
+    await tx.passwordResetToken.deleteMany({where:{userId:user.id}});
+    await tx.passwordResetToken.create({data:{userId:user.id,tokenHash,expiresAt:new Date(Date.now()+PASSWORD_RESET_TTL_MS),usedAt:null}});
+  });
+  try { await sendPasswordResetEmail({name:user.name,email:user.email,token}); } catch {
+    // Keep the public response indistinguishable. Remove an undelivered token so it cannot be used accidentally.
+    await db.passwordResetToken.deleteMany({where:{userId:user.id,tokenHash}});
+  }
+  res.json({success:true,message:FORGOT_PASSWORD_MESSAGE});
+}
+
+export async function resetPassword(req,res){
+  const token=String(req.body.token||'');
+  const tokenHash=hashToken(token);
+  const now=new Date();
+  const record=await db.passwordResetToken.findFirst({where:{tokenHash,usedAt:null,expiresAt:{gt:now}}});
+  if(!record) throw new ApiError(400,'Password reset link is invalid or has expired');
+  const user=await db.user.findUnique({where:{id:record.userId}});
+  if(!user || user.status!=='ACTIVE') throw new ApiError(400,'Password reset link is invalid or has expired');
+  if(await bcrypt.compare(req.body.newPassword,user.passwordHash)) throw new ApiError(400,'New password must be different from the current password');
+  const passwordHash=await bcrypt.hash(req.body.newPassword,env.bcryptRounds);
+  await db.$transaction(async tx=>{
+    const consumed=await tx.passwordResetToken.updateMany({where:{id:record.id,usedAt:null,expiresAt:{gt:new Date()}},data:{usedAt:new Date()}});
+    if(consumed.count!==1) throw new ApiError(400,'Password reset link is invalid or has expired');
+    await tx.user.update({where:{id:user.id},data:{passwordHash,mustChangePassword:false,passwordChangedAt:new Date()}});
+    await tx.refreshToken.deleteMany({where:{userId:user.id}});
+    await tx.passwordResetToken.deleteMany({where:{userId:user.id}});
+  });
+  clearRefreshCookie(res);
+  res.json({success:true,message:'Password reset successfully. Please sign in with your new password.'});
 }

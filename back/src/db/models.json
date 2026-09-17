@@ -202,18 +202,47 @@
       "to": "createdById",
       "reverse": true
     },
-    "canteenId": {
-      "type": "String",
-      "list": false,
-      "column": "canteenId"
-    },
-    "canteen": {
-      "type": "Canteen",
-      "list": false,
-      "column": "canteen",
+    "canteenAssignments": {
+      "type": "UserCanteen",
+      "list": true,
+      "column": "canteenAssignments",
       "relation": true,
-      "from": "canteenId",
-      "to": "id"
+      "from": "id",
+      "to": "userId",
+      "reverse": true
+    },
+    "managedCanteens": {
+      "type": "Canteen",
+      "list": true,
+      "column": "managedCanteens",
+      "relation": true,
+      "from": "id",
+      "to": "managerUserId",
+      "reverse": true
+    },
+    "mustChangePassword": {
+      "type": "Boolean",
+      "list": false,
+      "column": "mustChangePassword"
+    },
+    "onboardingSentAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "onboardingSentAt"
+    },
+    "passwordChangedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "passwordChangedAt"
+    },
+    "passwordResetTokens": {
+      "type": "PasswordResetToken",
+      "list": true,
+      "column": "passwordResetTokens",
+      "relation": true,
+      "from": "id",
+      "to": "userId",
+      "reverse": true
     }
   },
   "RefreshToken": {
@@ -305,6 +334,18 @@
       "from": "id",
       "to": "categoryId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Food": {
@@ -423,6 +464,18 @@
       "type": "DateTime",
       "list": false,
       "column": "updatedAt"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Staff": {
@@ -563,6 +616,18 @@
       "from": "id",
       "to": "supplierId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Inventory": {
@@ -634,11 +699,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "StockLedger": {
@@ -715,11 +779,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "Order": {
@@ -855,11 +918,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "OrderItem": {
@@ -918,6 +980,18 @@
       "relation": true,
       "from": "foodId",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Payment": {
@@ -996,6 +1070,18 @@
       "relation": true,
       "from": "createdById",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Invoice": {
@@ -1142,6 +1228,18 @@
       "from": "id",
       "to": "invoiceId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "InvoiceItem": {
@@ -1200,6 +1298,18 @@
       "relation": true,
       "from": "foodId",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Purchase": {
@@ -1313,6 +1423,18 @@
       "to": "purchaseId",
       "reverse": true
     },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
+    },
     "invoiceDate": {
       "type": "DateTime",
       "list": false,
@@ -1323,20 +1445,25 @@
       "list": false,
       "column": "purchaseType"
     },
-    "paymentMode": {
+    "paymentMethod": {
       "type": "String",
       "list": false,
-      "column": "paymentMode"
+      "column": "paymentMethod"
     },
     "paymentStatus": {
       "type": "String",
       "list": false,
       "column": "paymentStatus"
     },
-    "paidAmount": {
+    "amountPaid": {
       "type": "Decimal",
       "list": false,
-      "column": "paidAmount"
+      "column": "amountPaid"
+    },
+    "dueDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "dueDate"
     },
     "otherCharges": {
       "type": "Decimal",
@@ -1348,23 +1475,19 @@
       "list": false,
       "column": "discount"
     },
-    "dueDate": {
-      "type": "DateTime",
+    "balanceDue": {
+      "type": "Decimal",
       "list": false,
-      "column": "dueDate"
+      "column": "balanceDue"
     },
-    "canteenId": {
-      "type": "String",
-      "list": false,
-      "column": "canteenId"
-    },
-    "canteen": {
-      "type": "Canteen",
-      "list": false,
-      "column": "canteen",
+    "payments": {
+      "type": "PurchasePayment",
+      "list": true,
+      "column": "payments",
       "relation": true,
-      "from": "canteenId",
-      "to": "id"
+      "from": "id",
+      "to": "purchaseId",
+      "reverse": true
     }
   },
   "PurchaseItem": {
@@ -1419,20 +1542,58 @@
       "from": "foodId",
       "to": "id"
     },
-    "itemName": {
+    "canteenId": {
       "type": "String",
       "list": false,
-      "column": "itemName"
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
+    },
+    "ingredientId": {
+      "type": "String",
+      "list": false,
+      "column": "ingredientId"
+    },
+    "unit": {
+      "type": "Unit",
+      "list": false,
+      "column": "unit"
     },
     "batchNo": {
       "type": "String",
       "list": false,
       "column": "batchNo"
     },
-    "unit": {
+    "expiryDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "expiryDate"
+    },
+    "ingredientBatchId": {
       "type": "String",
       "list": false,
-      "column": "unit"
+      "column": "ingredientBatchId"
+    },
+    "ingredient": {
+      "type": "Ingredient",
+      "list": false,
+      "column": "ingredient",
+      "relation": true,
+      "from": "ingredientId",
+      "to": "id"
+    },
+    "ingredientBatch": {
+      "type": "IngredientBatch",
+      "list": false,
+      "column": "ingredientBatch",
+      "relation": true,
+      "from": "ingredientBatchId",
+      "to": "id"
     }
   },
   "Notification": {
@@ -1483,6 +1644,18 @@
       "relation": true,
       "from": "recipientId",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Ingredient": {
@@ -1505,6 +1678,11 @@
       "type": "Unit",
       "list": false,
       "column": "baseUnit"
+    },
+    "category": {
+      "type": "String",
+      "list": false,
+      "column": "category"
     },
     "costPerBaseUnit": {
       "type": "Decimal",
@@ -1580,6 +1758,18 @@
       "from": "id",
       "to": "ingredientId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "IngredientBatch": {
@@ -1627,6 +1817,11 @@
       "type": "String",
       "list": false,
       "column": "supplierId"
+    },
+    "purchaseReference": {
+      "type": "String",
+      "list": false,
+      "column": "purchaseReference"
     },
     "active": {
       "type": "Boolean",
@@ -1684,11 +1879,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "IngredientLedger": {
@@ -1788,11 +1982,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "Wastage": {
@@ -1877,11 +2070,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "Recipe": {
@@ -1946,6 +2138,18 @@
       "from": "id",
       "to": "recipeId",
       "reverse": true
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "RecipeIngredient": {
@@ -2004,6 +2208,18 @@
       "relation": true,
       "from": "ingredientId",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "ProductionBatch": {
@@ -2099,11 +2315,10 @@
     },
     "canteen": {
       "type": "Canteen",
-      "list": false,
-      "column": "canteen",
       "relation": true,
       "from": "canteenId",
-      "to": "id"
+      "to": "id",
+      "list": false
     }
   },
   "ProductionIngredientConsumption": {
@@ -2152,6 +2367,18 @@
       "relation": true,
       "from": "ingredientId",
       "to": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id",
+      "list": false
     }
   },
   "Canteen": {
@@ -2160,35 +2387,45 @@
       "list": false,
       "column": "id"
     },
-    "canteenCode": {
-      "type": "String",
-      "list": false,
-      "column": "canteenCode"
-    },
     "name": {
       "type": "String",
       "list": false,
       "column": "name"
+    },
+    "code": {
+      "type": "String",
+      "list": false,
+      "column": "code"
     },
     "companyName": {
       "type": "String",
       "list": false,
       "column": "companyName"
     },
-    "location": {
+    "siteName": {
       "type": "String",
       "list": false,
-      "column": "location"
+      "column": "siteName"
     },
     "address": {
       "type": "String",
       "list": false,
       "column": "address"
     },
-    "contactPerson": {
+    "city": {
       "type": "String",
       "list": false,
-      "column": "contactPerson"
+      "column": "city"
+    },
+    "state": {
+      "type": "String",
+      "list": false,
+      "column": "state"
+    },
+    "pincode": {
+      "type": "String",
+      "list": false,
+      "column": "pincode"
     },
     "phone": {
       "type": "String",
@@ -2201,9 +2438,14 @@
       "column": "email"
     },
     "status": {
-      "type": "String",
+      "type": "ActiveStatus",
       "list": false,
       "column": "status"
+    },
+    "managerUserId": {
+      "type": "String",
+      "list": false,
+      "column": "managerUserId"
     },
     "createdAt": {
       "type": "DateTime",
@@ -2215,10 +2457,18 @@
       "list": false,
       "column": "updatedAt"
     },
-    "contracts": {
-      "type": "Contract",
+    "manager": {
+      "type": "User",
+      "list": false,
+      "column": "manager",
+      "relation": true,
+      "from": "managerUserId",
+      "to": "id"
+    },
+    "assignments": {
+      "type": "UserCanteen",
       "list": true,
-      "column": "contracts",
+      "column": "assignments",
       "relation": true,
       "from": "id",
       "to": "canteenId",
@@ -2232,6 +2482,158 @@
       "from": "id",
       "to": "canteenId",
       "reverse": true
+    },
+    "location": {
+      "type": "String",
+      "list": false,
+      "column": "location"
+    },
+    "contactPerson": {
+      "type": "String",
+      "list": false,
+      "column": "contactPerson"
+    },
+    "categories": {
+      "type": "Category",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "foods": {
+      "type": "Food",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "suppliers": {
+      "type": "Supplier",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "inventories": {
+      "type": "Inventory",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "orders": {
+      "type": "Order",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "payments": {
+      "type": "Payment",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "invoices": {
+      "type": "Invoice",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "purchases": {
+      "type": "Purchase",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "notifications": {
+      "type": "Notification",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "ingredients": {
+      "type": "Ingredient",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "recipes": {
+      "type": "Recipe",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "productionBatchs": {
+      "type": "ProductionBatch",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    },
+    "contracts": {
+      "type": "Contract",
+      "relation": true,
+      "from": "id",
+      "to": "canteenId",
+      "list": true,
+      "reverse": true
+    }
+  },
+  "UserCanteen": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "userId": {
+      "type": "String",
+      "list": false,
+      "column": "userId"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "user": {
+      "type": "User",
+      "list": false,
+      "column": "user",
+      "relation": true,
+      "from": "userId",
+      "to": "id"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   },
   "Contract": {
@@ -2240,15 +2642,15 @@
       "list": false,
       "column": "id"
     },
-    "contractNo": {
-      "type": "String",
-      "list": false,
-      "column": "contractNo"
-    },
     "canteenId": {
       "type": "String",
       "list": false,
       "column": "canteenId"
+    },
+    "contractNumber": {
+      "type": "String",
+      "list": false,
+      "column": "contractNumber"
     },
     "title": {
       "type": "String",
@@ -2307,6 +2709,260 @@
       "relation": true,
       "from": "canteenId",
       "to": "id"
+    }
+  },
+  "PasswordResetToken": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "userId": {
+      "type": "String",
+      "list": false,
+      "column": "userId"
+    },
+    "tokenHash": {
+      "type": "String",
+      "list": false,
+      "column": "tokenHash"
+    },
+    "expiresAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "expiresAt"
+    },
+    "usedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "usedAt"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "user": {
+      "type": "User",
+      "list": false,
+      "column": "user",
+      "relation": true,
+      "from": "userId",
+      "to": "id"
+    }
+  },
+  "DailySale": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "saleDate": {
+      "type": "DateTime",
+      "list": false,
+      "column": "saleDate"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "column": "canteen",
+      "relation": true,
+      "to": "id",
+      "from": "canteenId"
+    },
+    "createdBy": {
+      "type": "User",
+      "list": false,
+      "column": "createdBy",
+      "relation": true,
+      "to": "id",
+      "from": "createdById"
+    },
+    "entries": {
+      "type": "DailySaleEntry",
+      "list": true,
+      "column": "entries",
+      "relation": true,
+      "to": "dailySaleId",
+      "reverse": true,
+      "from": "id"
+    }
+  },
+  "DailySaleEntry": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "dailySaleId": {
+      "type": "String",
+      "list": false,
+      "column": "dailySaleId"
+    },
+    "channel": {
+      "type": "String",
+      "list": false,
+      "column": "channel"
+    },
+    "category": {
+      "type": "String",
+      "list": false,
+      "column": "category"
+    },
+    "amount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "amount"
+    },
+    "quantity": {
+      "type": "Decimal",
+      "list": false,
+      "column": "quantity"
+    },
+    "rate": {
+      "type": "Decimal",
+      "list": false,
+      "column": "rate"
+    },
+    "notes": {
+      "type": "String",
+      "list": false,
+      "column": "notes"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
+    },
+    "dailySale": {
+      "type": "DailySale",
+      "list": false,
+      "column": "dailySale",
+      "relation": true,
+      "to": "id",
+      "from": "dailySaleId"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    }
+  },
+  "PurchasePayment": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "purchaseId": {
+      "type": "String",
+      "list": false,
+      "column": "purchaseId"
+    },
+    "mode": {
+      "type": "String",
+      "list": false,
+      "column": "mode"
+    },
+    "amount": {
+      "type": "Decimal",
+      "list": false,
+      "column": "amount"
+    },
+    "reference": {
+      "type": "String",
+      "list": false,
+      "column": "reference"
+    },
+    "createdById": {
+      "type": "String",
+      "list": false,
+      "column": "createdById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "purchase": {
+      "type": "Purchase",
+      "list": false,
+      "column": "purchase",
+      "relation": true,
+      "from": "purchaseId",
+      "to": "id"
+    }
+  },
+  "ConsumptionBucketLabel": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "code": {
+      "type": "String",
+      "list": false,
+      "column": "code"
+    },
+    "label": {
+      "type": "String",
+      "list": false,
+      "column": "label"
+    },
+    "updatedById": {
+      "type": "String",
+      "list": false,
+      "column": "updatedById"
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "createdAt"
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "list": false,
+      "column": "updatedAt"
     }
   }
 }

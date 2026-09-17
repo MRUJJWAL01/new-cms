@@ -15,7 +15,8 @@
     "db:migrate:dev": "node neon/migrate.js",
     "db:seed": "node src/seed.js",
     "db:status": "node neon/migrate.js --status",
-    "db:setup": "npm run db:migrate && npm run db:seed"
+    "db:setup": "npm run db:migrate && npm run db:verify && npm run db:seed",
+    "db:verify": "node neon/verify.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

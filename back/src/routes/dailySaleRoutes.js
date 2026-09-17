@@ -1,0 +1,11 @@
+import {Router} from 'express';
+import {body,param,query} from 'express-validator';
+import {requireAuth,requireRoles} from '../middleware/auth.js';
+import {validate} from '../middleware/validation.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import * as c from '../controllers/dailySaleController.js';
+const r=Router();r.use(requireAuth,requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER'));
+r.get('/',[query('from').optional().isISO8601(),query('to').optional().isISO8601(),validate],asyncHandler(c.list));
+r.get('/:id',[param('id').isUUID(),validate],asyncHandler(c.getOne));
+const rules=[body('saleDate').isISO8601({strict:true}),body('notes').optional({nullable:true}).isString().isLength({max:500}),body('entries').isArray({min:1}),body('entries.*.channel').isIn(['CASH','BILL_TO_COMPANY']),body('entries.*.category').isString().trim().isLength({min:1,max:80}),body('entries.*.amount').isFloat({min:0}),body('entries.*.quantity').optional({nullable:true,checkFalsy:true}).isFloat({min:0}),body('entries.*.rate').optional({nullable:true,checkFalsy:true}).isFloat({min:0}),validate];
+r.post('/',rules,asyncHandler(c.create));r.put('/:id',[param('id').isUUID(),...rules],asyncHandler(c.update));export default r;

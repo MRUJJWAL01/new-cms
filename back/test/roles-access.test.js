@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+const read=f=>fs.readFileSync(new URL(`../${f}`,import.meta.url),'utf8');
+test('manager is constrained to exactly one active canteen and cannot switch',()=>{const s=read('src/middleware/canteenScope.js');assert.match(s,/CANTEEN_MANAGER.*active\.length!==1/);assert.match(s,/CANTEEN_MANAGER.*requested.*active\[0\]\.canteenId/)});
+test('contract management remains admin-only',()=>{const s=read('src/routes/contractRoutes.js');assert.match(s,/r\.use\(requireAuth,requireRoles\('MASTER_ADMIN','ADMIN'\)\)/);assert.doesNotMatch(s,/CANTEEN_MANAGER/)});
+test('manager daily operations include purchases stock adjustments and reports',()=>{assert.match(read('src/routes/purchaseRoutes.js'),/CANTEEN_MANAGER/);assert.match(read('src/routes/inventoryRoutes.js'),/CANTEEN_MANAGER/);assert.match(read('src/routes/reportRoutes.js'),/CANTEEN_MANAGER/)});
+test('admin manager lifecycle includes create update disable and password reset support',()=>{const r=read('src/routes/managerRoutes.js'),c=read('src/controllers/managerController.js');assert.match(r,/reset-password/);assert.match(c,/role:'CANTEEN_MANAGER'/);assert.match(c,/refreshToken\.deleteMany/);assert.match(c,/userCanteen\.deleteMany/)});

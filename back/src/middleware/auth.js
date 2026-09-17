@@ -2,7 +2,7 @@ import { db } from '../config/db.js';
 import { verifyAccessToken } from '../utils/tokens.js';
 import { ApiError } from '../utils/apiError.js';
 
-export async function requireAuth(req, res, next) {
+async function authenticate(req, res, next, allowPasswordChange = false) {
   const header = req.get('authorization');
   if (!header?.startsWith('Bearer ')) {
     return next(new ApiError(401, 'Authentication required'));
@@ -19,6 +19,7 @@ export async function requireAuth(req, res, next) {
 
     const { passwordHash, ...safeUser } = user;
     req.user = { ...safeUser, _id: safeUser.id };
+    if (user.mustChangePassword && !allowPasswordChange) return next(new ApiError(403, 'PASSWORD_CHANGE_REQUIRED'));
     return next();
   } catch {
     return next(new ApiError(401, 'Invalid or expired access token'));
@@ -34,13 +35,6 @@ export function requireRoles(...roles) {
   };
 }
 
-export function requirePermissions(...permissions) {
-  return (req, res, next) => {
-    const allowed = permissions.every(
-      (permission) =>
-        req.user?.role === 'MASTER_ADMIN' || req.user?.permissions?.includes(permission)
-    );
-    if (!allowed) return next(new ApiError(403, 'Insufficient permissions'));
-    return next();
-  };
-}
+
+export function requireAuth(req,res,next){return authenticate(req,res,next,false)}
+export function requireAuthForPasswordChange(req,res,next){return authenticate(req,res,next,true)}

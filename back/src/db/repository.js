@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import Decimal from 'decimal.js';
 import logs from '../config/logger.js';
+import { currentCanteenId } from './canteenScope.js';
 
 // Static allowlist: request values can never become SQL identifiers.
 const models = JSON.parse(readFileSync(new URL('./models.json', import.meta.url), 'utf8'));
@@ -47,6 +48,9 @@ export function createRepository(connection, inTransaction = false) {
   };
 
   for (const [name, fields] of Object.entries(models)) {
+    const scoped = Boolean(fields.canteenId);
+    const scopeWhere = (where = {}) => { const id=currentCanteenId(); return scoped && id ? { AND:[where||{}, {canteenId:id}] } : (where||{}); };
+    const scopeData = (data = {}) => { const id=currentCanteenId(); return scoped && id ? {...data,canteenId:id} : data; };
     const table = quote(name);
     const column = field => {
       if (!fields[field] || fields[field].relation) throw new TypeError('Unknown field for ' + name);
@@ -118,7 +122,7 @@ export function createRepository(connection, inTransaction = false) {
     const repo = {};
     repo.findMany = async (args = {}) => {
       const values = [];
-      let sql = 'SELECT * FROM ' + table + ' WHERE ' + whereSQL(args.where, values);
+      let sql = 'SELECT * FROM ' + table + ' WHERE ' + whereSQL(scopeWhere(args.where), values);
       if (args.orderBy) {
         const orders = Array.isArray(args.orderBy) ? args.orderBy : [args.orderBy];
         sql += ' ORDER BY ' + orders.flatMap(order => Object.entries(order).map(([field, dir]) => {
@@ -143,17 +147,17 @@ export function createRepository(connection, inTransaction = false) {
     repo.findUnique = repo.findFirst;
     repo.count = async (args = {}) => {
       const values = [];
-      return (await query('SELECT count(*)::int AS count FROM ' + table + ' WHERE ' + whereSQL(args.where, values), values)).rows[0].count;
+      return (await query('SELECT count(*)::int AS count FROM ' + table + ' WHERE ' + whereSQL(scopeWhere(args.where), values), values)).rows[0].count;
     };
     repo.aggregate = async (args = {}) => {
       const values = [], wanted = Object.keys(args._sum || {});
-      const row = (await query('SELECT ' + wanted.map(f => 'sum(' + column(f) + ') AS ' + column(f)).join(',') + ' FROM ' + table + ' WHERE ' + whereSQL(args.where, values), values)).rows[0];
+      const row = (await query('SELECT ' + wanted.map(f => 'sum(' + column(f) + ') AS ' + column(f)).join(',') + ' FROM ' + table + ' WHERE ' + whereSQL(scopeWhere(args.where), values), values)).rows[0];
       return { _sum: Object.fromEntries(wanted.map(f=>[f,row[fields[f].column]])) };
     };
     repo.create = async (args) => {
-      const nested = Object.entries(args.data).filter(([f])=>fields[f]?.relation);
+      const nested = Object.entries(scopeData(args.data)).filter(([f])=>fields[f]?.relation);
       if (nested.length && !inTransaction) return db.$transaction(tx=>tx[key(name)].create(args));
-      const values = [], data = Object.entries(args.data).filter(([f,v])=>v !== undefined && !fields[f]?.relation);
+      const values = [], data = Object.entries(scopeData(args.data)).filter(([f,v])=>v !== undefined && !fields[f]?.relation);
       const sql = data.length ? ' (' + data.map(([f])=>column(f)).join(',') + ') VALUES (' + data.map(([,v])=>bind(values,v)).join(',') + ')' : ' DEFAULT VALUES';
       const row = decode((await query('INSERT INTO ' + table + sql + ' RETURNING *', values)).rows[0]);
       for (const [field, operation] of nested) {
@@ -169,7 +173,7 @@ export function createRepository(connection, inTransaction = false) {
       return { count: args.data.length };
     };
     async function update(args, many) {
-      const values = [], data = { ...args.data };
+      const values = [], data = { ...scopeData(args.data) };
       if (fields.updatedAt) data.updatedAt = new Date();
       const assignments = Object.entries(data).filter(([,v])=>v !== undefined).map(([f,v])=> {
         const col = column(f);
@@ -181,7 +185,7 @@ export function createRepository(connection, inTransaction = false) {
         if (!row && !many) throw notFound();
         return many ? { count: await repo.count(args) } : row;
       }
-      const result = await query('UPDATE ' + table + ' SET ' + assignments.join(',') + ' WHERE ' + whereSQL(args.where,values) + ' RETURNING *',values);
+      const result = await query('UPDATE ' + table + ' SET ' + assignments.join(',') + ' WHERE ' + whereSQL(scopeWhere(args.where),values) + ' RETURNING *',values);
       if (many) return { count: result.rowCount };
       if (!result.rows[0]) throw notFound();
       return shape(decode(result.rows[0]),args);
@@ -195,7 +199,7 @@ export function createRepository(connection, inTransaction = false) {
     };
     async function remove(args = {}, many) {
       const values = [];
-      const result = await query('DELETE FROM ' + table + ' WHERE ' + whereSQL(args.where,values) + ' RETURNING *',values);
+      const result = await query('DELETE FROM ' + table + ' WHERE ' + whereSQL(scopeWhere(args.where),values) + ' RETURNING *',values);
       if (many) return {count:result.rowCount};
       if (!result.rows[0]) throw notFound();
       return shape(decode(result.rows[0]),args);

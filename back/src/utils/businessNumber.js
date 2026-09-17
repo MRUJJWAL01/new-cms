@@ -8,9 +8,7 @@ const PREFIXES = Object.freeze({
   payment: 'PAY',
   invoice: 'INV',
   purchase: 'PUR',
-  production: 'PRD',
-  canteen: 'CAN',
-  contract: 'CON'
+  production: 'PRD'
 });
 
 export async function nextBusinessNumber(tx, type, now = new Date()) {
