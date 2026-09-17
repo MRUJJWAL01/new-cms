@@ -34,6 +34,7 @@ import consumptionRoutes from './routes/consumptionRoutes.js';
 import expenseRoutes from './routes/expenseRoutes.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import { idempotency } from './middleware/idempotency.js';
+import { responseEnvelope } from './middleware/responseEnvelope.js';
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use((req, res, next) => {
 });
 
 app.use(pinoHttp({ logger }));
+app.use(responseEnvelope);
 
 for (const middleware of securityMiddleware) app.use(middleware);
 

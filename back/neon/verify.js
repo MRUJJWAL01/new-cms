@@ -30,29 +30,9 @@ try {
   `)).rows.map((row) => row.table_name);
 
   for (const table of scopedTables) {
-  // User is special:
-  // MASTER_ADMIN is intentionally not tied to one canteen and legacy roles
-  // must not be assigned to an arbitrary canteen.
-  if (table === 'User') {
-    const managerNullCount = Number(
-      (
-        await client.query(`
-          SELECT count(*)::int AS count
-          FROM "User"
-          WHERE role::text = 'CANTEEN_MANAGER'
-            AND "canteenId" IS NULL
-        `)
-      ).rows[0].count
-    );
-
-    if (managerNullCount) {
-      throw new Error(
-        `User has ${managerNullCount} CANTEEN_MANAGER records without a canteen assignment`
-      );
-    }
-
-    continue;
-  }
+  // User is special: operator/admin users are not stored in User.canteenId.
+  // CANTEEN_MANAGER isolation is authoritative through UserCanteen below.
+  if (table === 'User') continue;
 
   const nullCount = Number(
     (
@@ -97,7 +77,15 @@ checks.push({
       ) d
     `)).rows[0].count);
     if (duplicates) throw new Error(`UserCanteen contains ${duplicates} duplicate assignments`);
-    checks.push({ check: 'user_canteen_assignments', duplicates: 0 });
+    const invalidManagers = (await client.query(`
+      SELECT u.id,u.email,count(uc.id)::int AS assignments
+      FROM "User" u LEFT JOIN "UserCanteen" uc ON uc."userId"=u.id
+      LEFT JOIN "Canteen" c ON c.id=uc."canteenId" AND c.status='ACTIVE'
+      WHERE u.role::text='CANTEEN_MANAGER' AND u.status::text='ACTIVE'
+      GROUP BY u.id,u.email HAVING count(c.id) <> 1
+    `)).rows;
+    if (invalidManagers.length) throw new Error(`CANTEEN_MANAGER assignment invariant failed for ${invalidManagers.map(x=>x.email).join(', ')}`);
+    checks.push({ check: 'user_canteen_assignments', duplicates: 0, invalidManagers: 0 });
   }
 
   if (await tableExists('Canteen') && await columnExists('Canteen', 'code')) {

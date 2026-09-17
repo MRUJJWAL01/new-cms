@@ -34,9 +34,11 @@ function smtpSession(c, message) {
 export function emailConfigured(){const c=config();return Boolean(c.host&&c.port&&c.user&&c.pass&&c.from)}
 export async function sendManagerOnboarding({name,email,password,canteenName}){
   const c=config(); if(!emailConfigured()) throw new Error('Onboarding email is not configured on the server');
-  const subject='Your Canteen Manager account';
-  const text=[`Hello ${name},`,'',`Your Canteen Manager account has been created${canteenName?` for ${canteenName}`:''}.`,`Login: ${email}`,`Temporary password: ${password}`,`Application: ${c.appUrl}`,'','You must change this temporary password after your first successful login before using the application.'].join('\n');
-  const raw=[`From: ${c.from}`,`To: ${email}`,`Subject: ${subject}`,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','',text].join('\r\n');
+  const subject='Welcome aboard — Krishna Facility Canteen Manager';
+  const esc=v=>String(v||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const loginUrl=c.appUrl.replace(/\/$/,'')+'/login';
+  const html=`<!doctype html><html><body style="margin:0;background:#f4f7fb;font-family:Arial,sans-serif;color:#17233b"><div style="max-width:620px;margin:32px auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #e6eaf0"><div style="background:#17233b;color:#fff;padding:28px 32px"><div style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;opacity:.8">Krishna Facility</div><h1 style="margin:8px 0 0;font-size:26px">Welcome aboard</h1></div><div style="padding:30px 32px"><p>Hello <strong>${esc(name)}</strong>,</p><p>Your Canteen Manager account${canteenName?` for <strong>${esc(canteenName)}</strong>`:''} is ready.</p><div style="background:#f6f8fb;border-radius:10px;padding:18px 20px;margin:22px 0"><div style="margin-bottom:10px"><strong>Login:</strong><br>${esc(email)}</div><div><strong>Temporary password</strong><br><code style="font-size:15px">${esc(password)}</code></div></div><p>For security, you must change this temporary password immediately after your first sign-in.</p><p><strong>Application:</strong> ${esc(loginUrl)}</p><p style="margin:26px 0"><a href="${esc(loginUrl)}" style="background:#2f5ec4;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">Sign in to Krishna Facility</a></p><p style="font-size:13px;color:#667085">If you were not expecting this account, please contact your Krishna Facility administrator.</p></div></div></body></html>`;
+  const raw=[`From: ${c.from}`,`To: ${email}`,`Subject: ${subject}`,'MIME-Version: 1.0','Content-Type: text/html; charset=UTF-8','',html].join('\r\n');
   await smtpSession(c,{to:email,raw});
 }
 

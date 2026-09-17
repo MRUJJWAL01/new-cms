@@ -17,7 +17,7 @@ const parseInteger = (key, fallback, { min = 1, max = Number.MAX_SAFE_INTEGER } 
 };
 
 const nodeEnv = process.env.NODE_ENV || 'development';
-const cookieSameSite = (process.env.COOKIE_SAME_SITE || 'lax').toLowerCase();
+const cookieSameSite = (nodeEnv === 'production' ? 'none' : (process.env.COOKIE_SAME_SITE || 'lax')).toLowerCase();
 if (!['lax', 'strict', 'none'].includes(cookieSameSite)) {
   throw new Error('Configuration error: COOKIE_SAME_SITE must be one of lax, strict, or none');
 }
@@ -36,7 +36,7 @@ const env = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET.trim(),
   jwtAccessExpires: process.env.JWT_ACCESS_EXPIRES || '15m',
   jwtRefreshExpires: process.env.JWT_REFRESH_EXPIRES || '7d',
-  cookieSecure: process.env.COOKIE_SECURE === 'true',
+  cookieSecure: nodeEnv === 'production' ? true : process.env.COOKIE_SECURE === 'true',
   cookieSameSite,
   logLevel: process.env.LOG_LEVEL || 'info',
   bcryptRounds: parseInteger('BCRYPT_ROUNDS', 12, { min: 4, max: 31 })

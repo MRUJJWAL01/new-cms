@@ -19,7 +19,17 @@ export function createRepository(connection, inTransaction = false) {
       logs.info({ operation: sql.split(' ')[0], rows: result.rowCount }, 'Database operation completed');
       return result;
     } catch (error) {
-      logs.error({ code: error.code }, 'Database operation failed');
+     logs.error(
+  {
+    code: error.code,
+    message: error.message,
+    detail: error.detail,
+    table: error.table,
+    column: error.column,
+    constraint: error.constraint,
+  },
+  'Database operation failed'
+);
       // Retain the existing controller error contract without exposing SQL.
       const codes = { '23505': 'P2002', '23503': 'P2003', '23502': 'P2011', '23514': 'P2006', '22P02': 'P2006', '22001': 'P2000', '22003': 'P2006', '22007': 'P2006' };
       if (codes[error.code]) error.code = codes[error.code];

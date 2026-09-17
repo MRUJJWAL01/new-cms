@@ -8,8 +8,16 @@ CREATE TABLE IF NOT EXISTS "Canteen" (
   status varchar(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INACTIVE')),
   "createdAt" timestamptz(3) NOT NULL DEFAULT now(), "updatedAt" timestamptz(3) NOT NULL DEFAULT now()
 );
+-- Create a compatibility canteen only when upgrading an installation that already
+-- contains business/user data. A truly fresh database is intentionally left without
+-- a fake Main Canteen; the bootstrap seed creates the real workbook canteen.
 INSERT INTO "Canteen" ("canteenCode",name,"companyName",location)
-VALUES ('CAN-000001','Main Canteen','Existing Client Site','Main Location')
+SELECT 'CAN-000001','Main Canteen','Existing Client Site','Main Location'
+WHERE EXISTS (SELECT 1 FROM "User")
+   OR EXISTS (SELECT 1 FROM "Staff")
+   OR EXISTS (SELECT 1 FROM "Purchase")
+   OR EXISTS (SELECT 1 FROM "Order")
+   OR EXISTS (SELECT 1 FROM "Inventory")
 ON CONFLICT ("canteenCode") DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS "Contract" (

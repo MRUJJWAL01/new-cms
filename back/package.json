@@ -16,7 +16,9 @@
     "db:seed": "node src/seed.js",
     "db:status": "node neon/migrate.js --status",
     "db:setup": "npm run db:migrate && npm run db:verify && npm run db:seed",
-    "db:verify": "node neon/verify.js"
+    "db:verify": "node neon/verify.js",
+    "db:import": "node src/importClientWorkbooks.js",
+    "db:bootstrap": "npm run db:migrate && npm run db:verify && npm run db:seed && npm run db:verify"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
