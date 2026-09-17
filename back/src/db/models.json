@@ -1491,6 +1491,7 @@
     }
   },
   "PurchaseItem": {
+    "itemName": { "type": "String", "list": false, "column": "itemName" },
     "id": {
       "type": "String",
       "list": false,
@@ -1886,6 +1887,7 @@
     }
   },
   "IngredientLedger": {
+    "movementDate": { "type": "DateTime", "list": false, "column": "movementDate" },
     "id": {
       "type": "String",
       "list": false,
