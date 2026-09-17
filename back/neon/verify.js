@@ -65,11 +65,31 @@ checks.push({
     WHERE n.nspname='public' AND c.contype='f'
     ORDER BY 1, 2
   `)).rows;
-  for (const fk of fkConstraints) {
-    await client.query(`ALTER TABLE ${fk.table_name} VALIDATE CONSTRAINT ${qIdent(fk.conname)}`);
-  }
-  checks.push({ check: 'foreign_keys', constraints: fkConstraints.length });
+ const unvalidatedForeignKeys = (await client.query(`
+  SELECT
+    c.conrelid::regclass::text AS table_name,
+    c.conname
+  FROM pg_constraint c
+  JOIN pg_namespace n ON n.oid = c.connamespace
+  WHERE n.nspname = 'public'
+    AND c.contype = 'f'
+    AND NOT c.convalidated
+  ORDER BY 1, 2
+`)).rows;
 
+if (unvalidatedForeignKeys.length) {
+  throw new Error(
+    `Database contains unvalidated foreign keys: ${unvalidatedForeignKeys
+      .map((fk) => `${fk.table_name}.${fk.conname}`)
+      .join(', ')}`
+  );
+}
+
+checks.push({
+  check: 'foreign_keys',
+  constraints: fkConstraints.length,
+  unvalidated: 0,
+});
   if (await tableExists('UserCanteen')) {
     const duplicates = Number((await client.query(`
       SELECT count(*)::int AS count FROM (
