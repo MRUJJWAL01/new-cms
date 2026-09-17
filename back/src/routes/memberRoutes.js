@@ -33,3 +33,5 @@ router.put('/:id', [
 ], validate, asyncHandler(controller.update));
 router.delete('/:id', [id], validate, asyncHandler(controller.remove));
 export default router;
+
+

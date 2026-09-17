@@ -17,7 +17,8 @@ const fields = [
 router.use(requireAuth);
 router.get('/', asyncHandler(controller.list));
 router.get('/:id', [id], validate, asyncHandler(controller.getOne));
-router.post('/', requireRoles('MASTER_ADMIN', 'ADMIN'), fields, validate, asyncHandler(controller.create));
-router.put('/:id', requireRoles('MASTER_ADMIN', 'ADMIN'), [id, ...fields], validate, asyncHandler(controller.update));
-router.delete('/:id', requireRoles('MASTER_ADMIN', 'ADMIN'), [id], validate, asyncHandler(controller.remove));
+router.post('/', requireRoles('MASTER_ADMIN', 'ADMIN', 'CANTEEN_MANAGER'), fields, validate, asyncHandler(controller.create));
+router.put('/:id', requireRoles('MASTER_ADMIN', 'ADMIN', 'CANTEEN_MANAGER'), [id, ...fields], validate, asyncHandler(controller.update));
+router.delete('/:id', requireRoles('MASTER_ADMIN', 'ADMIN', 'CANTEEN_MANAGER'), [id], validate, asyncHandler(controller.remove));
 export default router;
+
