@@ -1,6 +1,11 @@
 import { db } from '../config/db.js';
+import { createWriteStream } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { serialize, legacy } from '../db/serialize.js';
 import { ApiError } from '../utils/apiError.js';
+import { exportRange, writeDailySalesExpense, writeStockConsumption } from '../services/reportExportService.js';
 
 function range(req) {
   const from = req.query.from ? new Date(req.query.from) : new Date(Date.now() - 30 * 86400000);
@@ -117,9 +122,9 @@ export async function dayBook(req,res){
 // the standardized operational modules; workbook columns are not mirrored as input fields.
 export async function operational(req,res){
   const {from,to}=range(req); const cid=req.canteenId||null; const all=Boolean(req.reportAllCanteens);
-  const scoped=(alias)=>`${alias}.\"canteenId\" = $3::uuid`;
-  // Use parameterized $queryRawUnsafe only for the repeated optional scope predicate; values remain parameters.
-  const q=async(sql)=>db.$queryRawUnsafe(sql,from,to,cid);
+  // Each statement is server-owned. The scope clause is selected from two fixed
+  // alternatives, while all dates and canteen IDs remain positional parameters.
+  const q=async(sql)=>db.$queryRawSql(sql,all?[from,to]:[from,to,cid]);
   const scope=a=>all?'TRUE':`${a}.\"canteenId\"=$3::uuid`;
   const [closing,movements,purchases,suppliers,gas,consumption,sales,expenses,adjustments]=await Promise.all([
     q(`SELECT to_char(d.day,'YYYY-MM-DD') date,i.name AS \"itemName\",i.\"baseUnit\" unit,c.name AS \"canteenName\",
@@ -145,4 +150,28 @@ export async function operational(req,res){
   const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:purchases.filter(x=>x.status!=='CANCELLED').reduce((a,x)=>a+n(x.total),0)};
   summary.netPosition=summary.sales-summary.manualExpenses;
   res.json({success:true,data:{from,to,scope:all?'ALL_CANTEENS':'SELECTED_CANTEEN',summary,closing:mapNums(closing,['opening','received','consumed','adjustment','closing']),stockMovements:mapNums(movements,['quantity']),purchases:mapNums(purchases,['subtotal','tax','otherCharges','discount','total','amountPaid','balanceDue']),supplierPurchases:mapNums(suppliers,['purchases','total','balanceDue']),gas:mapNums(gas,['quantity','rate','amount']),consumption:mapNums(consumption,['rate','aQty','bQty','cQty','aAmount','bAmount','cAmount','totalQty','totalAmount']),sales:saleRows,expenses:mapNums(expenses,['amount']),adjustments:mapNums(adjustments,['quantity']),accountingNote:'Manual expenses drive the Day Book expense total. Consumption cost is reported separately and is not double-counted as a manual expense.'}});
+}
+
+export async function exportWorkbook(req,res){
+  const {from,to,days}=exportRange(req.query);
+  const type=String(req.query.type||'').trim();
+  const writers={daily_sales_expense:writeDailySalesExpense,stock_consumption:writeStockConsumption};
+  const write=writers[type];
+  if(!write)throw new ApiError(400,'Choose a supported Excel export type');
+  const temporaryDirectory=await mkdtemp(join(tmpdir(),'canteen-report-'));
+  const filename=`${type}-${from}-to-${to}.xlsx`;
+  const filePath=join(temporaryDirectory,filename);
+  try{
+    // Generate to disk first. A completed file can be sent with Content-Length,
+    // avoiding interrupted chunked downloads even for a large workbook.
+    await write(createWriteStream(filePath),{canteenId:req.canteenId,from,to,days});
+  }catch(error){
+    await rm(temporaryDirectory,{recursive:true,force:true});
+    throw error;
+  }
+  res.setHeader('Cache-Control','no-store, no-transform');
+  res.download(filePath,filename,async error=>{
+    await rm(temporaryDirectory,{recursive:true,force:true}).catch(()=>{});
+    if(error&&!res.headersSent)res.status(500).json({success:false,message:'Unable to download the Excel export'});
+  });
 }

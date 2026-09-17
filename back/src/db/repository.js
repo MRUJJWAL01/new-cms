@@ -40,6 +40,12 @@ export function createRepository(connection, inTransaction = false) {
     if (!Array.isArray(strings) || !strings.raw) throw new TypeError('Use a SQL tagged template');
     return (await query(strings.reduce((sql, part, i) => sql + (i ? '$' + i : '') + part, ''), values)).rows;
   };
+  // Some reporting statements need a fixed, server-owned SQL string with optional
+  // static clauses. Keep values separate so request data is always parameterized.
+  db.$queryRawSql = async (sql, values = []) => {
+    if (typeof sql !== 'string' || !Array.isArray(values)) throw new TypeError('Use a SQL string with a values array');
+    return (await query(sql, values)).rows;
+  };
   db.$transaction = async callback => {
     if (typeof callback !== 'function') throw new TypeError('Transaction callback required');
     if (inTransaction) return callback(db);
