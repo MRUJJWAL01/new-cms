@@ -5,6 +5,7 @@ import {convertUnit} from '../utils/unitConversion.js';
 import {legacy} from '../db/serialize.js';
 import Decimal from 'decimal.js';
 import {canonicalStockName,normalizeStockKey,stockCategory} from '../utils/stockMaster.js';
+import logs from '../config/logger.js';
 const D=v=>new Decimal(v??0);
 const cleanName=v=>String(v||'').trim().replace(/\s+/g,' ');
 
@@ -17,9 +18,11 @@ export async function receive(req,res){const {ingredient,quantity,unit,unitCost=
 export async function batches(req,res){const ing=await db.ingredient.findFirst({where:{id:req.params.id}});if(!ing)throw new ApiError(404,'Stock item not found');const xs=await db.ingredientBatch.findMany({where:{ingredientId:ing.id},include:{supplier:true},orderBy:{receivedAt:'desc'}});res.json({success:true,data:{ingredient:legacy(ing),availableQuantity:xs.filter(x=>x.active).reduce((n,x)=>n+Number(x.quantity||0),0),batches:xs.map(x=>({...legacy(x),supplier:x.supplier?legacy(x.supplier):null}))}})}
 
 export async function stockHistory(req,res){
+ try{
   const date=/^\d{4}-\d{2}-\d{2}$/.test(req.query.date||'')?req.query.date:new Date().toISOString().slice(0,10);
+  logs.info('Loading ingredient stock history',{canteenId:req.canteenId,date});
   const rows=await db.$queryRaw`
-    SELECT i.id,i.name,i."baseUnit",i."reorderLevel",
+    SELECT i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",COALESCE(b."expiringBatches",0) AS "expiringBatches",
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) < ${date}::date THEN l.quantity ELSE 0 END),0) AS opening,
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) = ${date}::date AND l.type='PURCHASE' THEN l.quantity ELSE 0 END),0) AS received,
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) = ${date}::date AND l.type IN ('SALE_CONSUMPTION','PRODUCTION_CONSUMPTION') THEN -l.quantity ELSE 0 END),0) AS consumption,
@@ -27,8 +30,15 @@ export async function stockHistory(req,res){
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) = ${date}::date AND l.type IN ('WASTAGE','RETURN') THEN l.quantity ELSE 0 END),0) AS other,
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) <= ${date}::date THEN l.quantity ELSE 0 END),0) AS closing
     FROM "Ingredient" i LEFT JOIN "IngredientLedger" l ON l."ingredientId"=i.id AND l."canteenId"=i."canteenId"
-    WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true GROUP BY i.id,i.name,i."baseUnit",i."reorderLevel" ORDER BY i.name`;
-  res.json({success:true,data:{date,items:rows.map(x=>({...x,opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
+    LEFT JOIN (
+      SELECT "ingredientId",min("expiryDate") FILTER (WHERE "expiryDate" IS NOT NULL) AS "nextExpiryDate",
+        count(*) FILTER (WHERE "expiryDate" IS NOT NULL AND "expiryDate"<=(${date}::date + interval '7 days')) AS "expiringBatches"
+      FROM "IngredientBatch" WHERE "canteenId"=${req.canteenId}::uuid AND active=true AND quantity>0 GROUP BY "ingredientId"
+    ) b ON b."ingredientId"=i.id
+    WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true GROUP BY i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",b."expiringBatches" ORDER BY i.name`;
+  logs.info('Ingredient stock history loaded',{canteenId:req.canteenId,date,count:rows.length});
+  res.json({success:true,data:{date,items:rows.map(x=>({...x,nextExpiryDate:x.nextExpiryDate,expiringBatches:Number(x.expiringBatches||0),opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
+ }catch(e){logs.error('Failed to load ingredient stock history',{canteenId:req.canteenId,message:e.message});throw e}
 }
 
 export async function adjustmentHistory(req,res){
