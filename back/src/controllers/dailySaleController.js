@@ -4,7 +4,7 @@ import { serialize } from '../db/serialize.js';
 
 const include={entries:{orderBy:{createdAt:'asc'}}};
 const CATEGORIES=['Breakfast','Lunch','Snacks','Dinner','Night','Extra Food'];
-const COUPON_CATEGORIES=new Set(['Lunch','Extra Food']);
+const COUPON_CATEGORIES=new Set(CATEGORIES);
 const cleanDate=value=>{const s=String(value||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(s))throw new ApiError(400,'Sale date must be YYYY-MM-DD');return new Date(`${s}T00:00:00.000Z`)};
 const num=(v,label,{nullable=false,scale=2}={})=>{if(nullable&&(v===''||v==null))return null;const n=Number(v);if(!Number.isFinite(n)||n<0)throw new ApiError(400,`${label} must be zero or greater`);return Number(n.toFixed(scale))};
 
