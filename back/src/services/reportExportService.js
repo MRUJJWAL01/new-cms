@@ -1,11 +1,9 @@
 import ExcelJS from 'exceljs';
+import logs from '../config/logger.js';
 import { db } from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 
 const MAX_DAYS = 366;
-const cashCategories = ['Breakfast', 'Lunch', 'Snacks', 'Dinner', 'Night'];
-const companyCategories = ['Breakfast', 'Lunch', 'Snacks', 'APR.', 'Extra Food'];
-const expenseCategories = ['GROCERY', 'VEG.', 'GAS', 'FUEL', 'Other'];
 const n = (value) => Number(value || 0);
 const key = (value) => String(value || '').trim().replace(/\s+/g, ' ').toUpperCase();
 const asDate = (value) => new Date(`${value}T00:00:00.000Z`);
@@ -54,33 +52,46 @@ async function canteenName(canteenId) {
 
 function downloadName(prefix, from, to) { return `${prefix}-${from}-to-${to}.xlsx`; }
 
-export async function writeDailySalesExpense(output, { canteenId, from, to, days }) {
-  const [name, sales, expenses] = await Promise.all([
-    canteenName(canteenId),
-    db.$queryRawSql(`SELECT to_char(s."saleDate",'YYYY-MM-DD') date,e.category,e.channel,e.amount FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=$3::uuid AND s."saleDate" BETWEEN $1::date AND $2::date ORDER BY s."saleDate",e.category`, [from, to, canteenId]),
-    db.$queryRawSql(`SELECT to_char("expenseDate",'YYYY-MM-DD') date,category,amount FROM "ManualExpense" WHERE "canteenId"=$3::uuid AND status='ACTIVE' AND "expenseDate" BETWEEN $1::date AND $2::date ORDER BY "expenseDate",category`, [from, to, canteenId]),
+export async function writeDailySalesExpense(output,{canteenId,from,to,days}){
+ logs.info({canteenId,from,to},'Exporting daily sales payment rows');
+ try{
+  const [name,sales,expenses]=await Promise.all([
+   canteenName(canteenId),
+   db.$queryRawSql('SELECT to_char(s."saleDate",\'YYYY-MM-DD\') date,e.category,e.channel,e.amount,e.quantity,e.rate FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=$3::uuid AND s."saleDate" BETWEEN $1::date AND $2::date ORDER BY s."saleDate",e.position,e."createdAt",e.id',[from,to,canteenId]),
+   db.$queryRawSql('SELECT to_char("expenseDate",\'YYYY-MM-DD\') date,category,amount FROM "ManualExpense" WHERE "canteenId"=$3::uuid AND status=\'ACTIVE\' AND "expenseDate" BETWEEN $1::date AND $2::date',[from,to,canteenId])
   ]);
-  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
-  const sheet = workbook.addWorksheet('Daily Sales & Expense', { views: [{ state: 'frozen', xSplit: 1, ySplit: 5 }] });
+  const workbook=new ExcelJS.stream.xlsx.WorkbookWriter({stream:output,useStyles:true,useSharedStrings:false});
+  const sheet=workbook.addWorksheet('Daily Sales & Expense');
   configureSheet(sheet);
-  const columns = 1 + cashCategories.length + 1 + companyCategories.length + 1 + expenseCategories.length + 1 + 1;
-  styleTitle(sheet, 'DAILY SALE & EXPENSE REPORT', name, from, to, columns);
-  sheet.mergeCells(5, 1, 6, 1); sheet.getCell(5, 1).value = 'Date';
-  let column = 2;
-  const groups = [['Cash', cashCategories], ['Bill To Company', companyCategories], ['Expense', expenseCategories]];
-  for (const [label, categories] of groups) { sheet.mergeCells(5, column, 5, column + categories.length); sheet.getCell(5, column).value = label; for (const category of categories) sheet.getCell(6, column++).value = category; sheet.getCell(6, column++).value = 'Total'; }
-  sheet.mergeCells(5, column, 6, column); sheet.getCell(5, column++).value = 'Total Cash + BTC';
-  styleHeader(sheet.getRow(5)); styleHeader(sheet.getRow(6), '38678F');
-  const byDate = new Map(days.map((day) => [day, { cash: {}, company: {}, expenses: {} }]));
-  for (const sale of sales) { const row = byDate.get(sale.date); if (!row) continue; const target = sale.channel === 'BILL_TO_COMPANY' ? row.company : row.cash; target[key(sale.category)] = n(target[key(sale.category)]) + n(sale.amount); }
-  for (const expense of expenses) { const row = byDate.get(expense.date); if (!row) continue; const raw = key(expense.category); const category = raw.includes('GROCERY') ? 'GROCERY' : raw.includes('VEG') ? 'VEG.' : raw.includes('GAS') ? 'GAS' : raw.includes('FUEL') ? 'FUEL' : 'OTHER'; row.expenses[category] = n(row.expenses[category]) + n(expense.amount); }
-  for (const day of days) { const source = byDate.get(day); const values = [dateLabel(day)]; let cashTotal = 0, companyTotal = 0, expenseTotal = 0; for (const category of cashCategories) { const amount = n(source.cash[key(category)]); values.push(amount); cashTotal += amount; } values.push(cashTotal); for (const category of companyCategories) { const amount = n(source.company[key(category)]); values.push(amount); companyTotal += amount; } values.push(companyTotal); for (const category of expenseCategories) { const amount = n(source.expenses[key(category)]); values.push(amount); expenseTotal += amount; } values.push(expenseTotal, cashTotal + companyTotal); const row = sheet.addRow(values); row.eachCell((cell, index) => { if (index > 1) cell.numFmt = '#,##0.00'; }); }
-  sheet.addRow([]); const total = sheet.addRow(['Grand Total']); for (let index = 2; index <= columns; index += 1) total.getCell(index).value = { formula: `SUM(${sheet.getColumn(index).letter}7:${sheet.getColumn(index).letter}${sheet.rowCount - 1})` }; total.eachCell((cell) => { cell.font = { bold: true }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9EAF7' } }; if (cell.col > 1) cell.numFmt = '#,##0.00'; });
-  sheet.getColumn(1).width = 14; for (let index = 2; index <= columns; index += 1) sheet.getColumn(index).width = 14;
+  const categories=[...new Set(['Breakfast','Lunch','Snacks','Dinner','Night','Extra Food',...sales.map(row=>row.category)])];
+  const modes=[['CASH','Cash'],['BILL_TO_COMPANY','BTC'],['STC','STC (Monthly Payment)']];
+  const expenseCategories=['GROCERY','VEG.','GAS','FUEL','Other'];
+  const headers=['Date',...modes.flatMap(([,label])=>[...categories.map(category=>label+' - '+category),label+' Total']),'Total Sales',...expenseCategories.map(category=>'Expense - '+category),'Manual Expenses','Net Position'];
+  styleTitle(sheet,'DAILY SALE & EXPENSE REPORT',name,from,to,headers.length);
+  sheet.getRow(5).values=headers;styleHeader(sheet.getRow(5));
+  const amounts=new Map(),expenseTotals=new Map(),expenseBreakdown=new Map();
+  for(const row of sales){const key=JSON.stringify([row.date,row.channel,row.category]);amounts.set(key,(amounts.get(key)||0)+n(row.amount))}
+  for(const row of expenses){expenseTotals.set(row.date,(expenseTotals.get(row.date)||0)+n(row.amount));const raw=key(row.category);const category=raw.includes('GROCERY')?'GROCERY':raw.includes('VEG')?'VEG.':raw.includes('GAS')?'GAS':raw.includes('FUEL')?'FUEL':'Other';const k=JSON.stringify([row.date,category]);expenseBreakdown.set(k,(expenseBreakdown.get(k)||0)+n(row.amount))}
+  const grand=new Array(headers.length-1).fill(0);
+  for(const day of days){
+   let total=0;const values=[dateLabel(day)];
+   for(const [mode] of modes){let subtotal=0;for(const category of categories){const value=(amounts.get(JSON.stringify([day,mode,category]))||0)/100;values.push(value);subtotal+=value}values.push(subtotal);total+=subtotal}
+   const expense=expenseTotals.get(day)||0;values.push(total,...expenseCategories.map(category=>expenseBreakdown.get(JSON.stringify([day,category]))||0),expense,total-expense);
+   values.slice(1).forEach((value,index)=>{grand[index]+=value});
+   sheet.addRow(values).eachCell((cell,index)=>{if(index>1)cell.numFmt='#,##0.00'});
+  }
+  sheet.addRow(['Grand Total',...grand]).eachCell((cell,index)=>{cell.font={bold:true};if(index>1)cell.numFmt='#,##0.00'});
+  for(let column=1;column<=headers.length;column++)sheet.getColumn(column).width=20;
+  const detail=workbook.addWorksheet('Sales Details');
+  detail.columns=[{header:'Date',key:'date',width:15},{header:'Category',key:'category',width:20},{header:'Rate (INR)',key:'rate',width:18},{header:'Qty',key:'quantity',width:14},{header:'Amount (INR)',key:'amount',width:18},{header:'Payment Mode',key:'mode',width:25}];
+  styleHeader(detail.getRow(1));
+  for(const row of sales)detail.addRow({date:dateLabel(row.date),category:row.category,rate:row.rate==null?null:n(row.rate)/100,quantity:row.quantity==null?null:n(row.quantity),amount:n(row.amount)/100,mode:modes.find(([mode])=>mode===row.channel)?.[1]||row.channel});
+  detail.getColumn('rate').numFmt='#,##0.00';detail.getColumn('amount').numFmt='#,##0.00';detail.getColumn('quantity').numFmt='#,##0.###';
   await finishWorkbook(workbook);
-  return downloadName('daily-sales-expense', from, to);
+  logs.info({rows:sales.length},'Daily sales workbook completed');
+  return downloadName('daily-sales-expense',from,to);
+ }catch(error){logs.error({message:error.message},'Daily sales export failed');throw error}
 }
-
 export async function writeStockConsumption(output, { canteenId, from, to, days }) {
   const fixedColumns = 6, dayWidth = 7, totalColumns = fixedColumns + (days.length * dayWidth) + 6;
   const [name, ingredients, opening, purchases, consumption, closing] = await Promise.all([

@@ -1,5 +1,6 @@
 {
   "User": {
+    "assignments": {"type":"UserCanteen","list":true,"column":"assignments","relation":true,"from":"id","to":"userId","reverse":true},
     "id": {
       "type": "String",
       "list": false,
@@ -2816,6 +2817,7 @@
     }
   },
   "DailySaleEntry": {
+    "position": {"type":"Int","list":false,"column":"position"},
     "id": {
       "type": "String",
       "list": false,

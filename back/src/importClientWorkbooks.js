@@ -1,3 +1,4 @@
+import logs from './config/logger.js';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {connectDB,disconnectDB,db} from './config/db.js';
@@ -42,7 +43,7 @@ export async function importClientWorkbooks({adminId=null,canteenId=null}={}){
   for(let i=0;i<source.sales.length;i++){
     const r=source.sales[i], key=`${r.source}|SALE_IMPORTED|${r.date}|${i}`;
     if((await db.$queryRaw`SELECT 1 FROM "ClientImportRecord" WHERE "canteenId"=${canteen.id}::uuid AND "sourceKey"=${key}`)[0])continue;
-    await db.$transaction(async tx=>{let sale=await tx.dailySale.findFirst({where:{saleDate:new Date(r.date),canteenId:canteen.id}});if(!sale)sale=await tx.dailySale.create({data:{canteenId:canteen.id,saleDate:new Date(r.date),notes:`Imported from ${r.source}`,createdById:admin.id}});const current=await tx.dailySaleEntry.findMany({where:{dailySaleId:sale.id}});if(!current.length)for(const e of r.entries)await tx.dailySaleEntry.create({data:{canteenId:canteen.id,dailySaleId:sale.id,category:e.category,channel:e.channel,amount:e.amount,rate:e.rate??null,quantity:e.quantity??null}});await tx.$queryRaw`INSERT INTO "ClientImportRecord"("canteenId","sourceKey","sourceWorkbook","sourceSheet","businessDate","recordType",payload,status) VALUES (${canteen.id}::uuid,${key},${r.source},'Sale & Expense',${r.date}::date,'SALE',${JSON.stringify(r)}::jsonb,'IMPORTED')`});
+    await db.$transaction(async tx=>{let sale=await tx.dailySale.findFirst({where:{saleDate:new Date(r.date),canteenId:canteen.id}});if(!sale)sale=await tx.dailySale.create({data:{canteenId:canteen.id,saleDate:new Date(r.date),notes:`Imported from ${r.source}`,createdById:admin.id}});const current=await tx.dailySaleEntry.findMany({where:{dailySaleId:sale.id}});if(!current.length)for(const e of r.entries)await tx.dailySaleEntry.create({data:{canteenId:canteen.id,dailySaleId:sale.id,category:e.category,channel:e.channel,amount:Math.round(Number(e.amount)*100),rate:e.rate==null?null:Math.round(Number(e.rate)*100),quantity:e.quantity??null}});await tx.$queryRaw`INSERT INTO "ClientImportRecord"("canteenId","sourceKey","sourceWorkbook","sourceSheet","businessDate","recordType",payload,status) VALUES (${canteen.id}::uuid,${key},${r.source},'Sale & Expense',${r.date}::date,'SALE',${JSON.stringify(r)}::jsonb,'IMPORTED')`});
   }
   for(let i=0;i<source.expenses.length;i++){
     const r=source.expenses[i], key=`${r.source}|EXPENSE_IMPORTED|${r.date}|${i}`;
@@ -58,5 +59,5 @@ export async function importClientWorkbooks({adminId=null,canteenId=null}={}){
 }
 
 if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1]){
-  await connectDB();try{const result=await importClientWorkbooks();console.log('Client workbook import complete',result.counts)}finally{await disconnectDB()}
+  await connectDB();try{logs.info('Importing client workbook');const result=await importClientWorkbooks();logs.info(result.counts,'Client workbook import complete')}catch(error){logs.error({message:error.message},'Client workbook import failed');throw error}finally{await disconnectDB()}
 }

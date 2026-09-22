@@ -1,3 +1,4 @@
+import logs from '../config/logger.js';
 import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
 
@@ -10,7 +11,7 @@ const CRITICAL=[
  /^\/api\/v1\/consumption(?:\/|$)/,
  /^\/api\/v1\/daily-sales(?:\/|$)/,
  /^\/api\/v1\/expenses(?:\/|$)/,
- /^\/api\/v1\/managers(?:\/|$)/,
+ /^\/api\/v1\/(?:managers|staff)(?:\/|$)/,
  /^\/api\/v1\/auth\/(?:forgot-password|reset-password|change-password)(?:\/|$)/,
  /^\/api\/v1\/gas(?:\/|$)/
 ];
@@ -21,6 +22,13 @@ const isCritical=req=>MUTATIONS.has(req.method)&&CRITICAL.some(x=>x.test(req.pat
 
 export async function idempotency(req,res,next){
  if(!isCritical(req))return next();
+ if(req.path.startsWith('/api/v1/staff')){
+  logs.info({method:req.method},'Staff idempotency check');
+  res.on('finish',()=>{
+   if(res.statusCode>=400)logs.error({status:res.statusCode},'Staff mutation failed');
+  });
+ }
+
  const key=String(req.get('Idempotency-Key')||'').trim();
  // Backward compatibility for older clients: server-side business uniqueness still applies.
  if(!key)return next();

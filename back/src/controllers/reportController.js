@@ -1,3 +1,4 @@
+import logs from '../config/logger.js';
 import { db } from '../config/db.js';
 import { createWriteStream } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -15,11 +16,11 @@ function range(req) {
   return { from, to };
 }
 
-export async function dashboard(req,res){
+async function dashboardImpl(req,res){
  const today=new Date().toISOString().slice(0,10);
  const [canteen,sales,expenses,purchases,consumption,stock,contract,activity]=await Promise.all([
   db.canteen.findFirst({where:{id:req.canteenId}}),
-  db.$queryRaw`SELECT COALESCE(sum(e.amount),0) revenue,COALESCE(sum(e.amount) FILTER(WHERE e.channel='CASH'),0) cash,COALESCE(sum(e.amount) FILTER(WHERE e.channel='BILL_TO_COMPANY'),0) "billToCompany" FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate"=${today}::date`,
+  db.$queryRaw`SELECT COALESCE(sum(e.amount),0) revenue,COALESCE(sum(e.amount) FILTER(WHERE e.channel='CASH'),0) cash,COALESCE(sum(e.amount) FILTER(WHERE e.channel='BILL_TO_COMPANY'),0) "billToCompany",COALESCE(sum(e.amount) FILTER(WHERE e.channel='STC'),0) stc FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(amount),0) total FROM "ManualExpense" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' AND "expenseDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(total),0) total FROM "Purchase" WHERE "canteenId"=${req.canteenId}::uuid AND status<>'CANCELLED' AND "purchaseDate"::date=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(("aQty"+"bQty"+"cQty")*rate),0) total FROM "DailyConsumption" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' AND "consumptionDate"=${today}::date`,
@@ -28,15 +29,16 @@ export async function dashboard(req,res){
   db.$queryRaw`SELECT a."entityType",a.action,a.reason,a."createdAt",u.name "createdByName" FROM "OperationalAuditLog" a LEFT JOIN "User" u ON u.id=a."createdById" WHERE a."canteenId"=${req.canteenId}::uuid ORDER BY a."createdAt" DESC LIMIT 8`
  ]);
  const x=sales[0]||{},st=stock[0]||{};
- res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,billToCompanySales:x.billToCompany||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
+ res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,billToCompanySales:x.billToCompany||0,stcSales:x.stc||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
 }
 
-export async function sales(req,res){
+async function salesImpl(req,res){
   const {from,to}=range(req);
   const rows=await db.$queryRaw`
     SELECT to_char(s."saleDate",'YYYY-MM-DD') AS date,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='CASH'),0) AS cash,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='BILL_TO_COMPANY'),0) AS "billToCompany",
+      COALESCE(sum(e.amount) FILTER (WHERE e.channel='STC'),0) AS stc,
       COALESCE(sum(e.amount),0) AS revenue
     FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id
     WHERE s."canteenId"=${req.canteenId} AND s."saleDate" BETWEEN ${from} AND ${to}
@@ -87,12 +89,13 @@ export async function inventory(req, res) {
 
 // Day Book keeps accounting cash/manual expenses separate from stock consumption cost.
 // Consumption cost is operational information only and is deliberately excluded from net cash result.
-export async function dayBook(req,res){
+async function dayBookImpl(req,res){
   const {from,to}=range(req);
   const [saleRows,expenseRows,consumptionRows]=await Promise.all([
     db.$queryRaw`SELECT to_char(s."saleDate",'YYYY-MM-DD') AS date,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='CASH'),0) AS cash,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='BILL_TO_COMPANY'),0) AS "billToCompany",
+      COALESCE(sum(e.amount) FILTER (WHERE e.channel='STC'),0) AS stc,
       COALESCE(sum(e.amount),0) AS sales
       FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id
       WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate" BETWEEN ${from} AND ${to}
@@ -108,19 +111,19 @@ export async function dayBook(req,res){
       GROUP BY c."consumptionDate" ORDER BY c."consumptionDate"`
   ]);
   const byDate=new Map();
-  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,billToCompany:0,sales:0,manualExpenses:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
-  for(const x of saleRows)Object.assign(row(x.date),{cash:Number(x.cash),billToCompany:Number(x.billToCompany),sales:Number(x.sales)});
+  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
+  for(const x of saleRows)Object.assign(row(x.date),{cash:Number(x.cash),billToCompany:Number(x.billToCompany),stc:Number(x.stc),sales:Number(x.sales)});
   for(const x of expenseRows)Object.assign(row(x.date),{manualExpenses:Number(x.manualExpenses),expenses:x.expenses||[]});
   for(const x of consumptionRows)row(x.date).consumptionCost=Number(x.consumptionCost);
-  const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x,netCashPosition:x.sales-x.manualExpenses}));
-  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,billToCompany:s.billToCompany+x.billToCompany,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,billToCompany:0,sales:0,manualExpenses:0,consumptionCost:0,netCashPosition:0});
+  const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x,netCashPosition:x.sales-Math.round(x.manualExpenses*100)}));
+  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,billToCompany:s.billToCompany+x.billToCompany,stc:s.stc+x.stc,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,consumptionCost:0,netCashPosition:0});
   res.json({success:true,data:{from,to,rows,summary,accountingNote:'Net cash position uses consolidated sales minus manual expenses only. Consumption cost is shown separately and is not added to manual expenses.'}});
 }
 
 
 // Cleaner workbook-equivalent operational reporting. All figures are derived from
 // the standardized operational modules; workbook columns are not mirrored as input fields.
-export async function operational(req,res){
+async function operationalImpl(req,res){
   const {from,to}=range(req); const cid=req.canteenId||null; const all=Boolean(req.reportAllCanteens);
   // Each statement is server-owned. The scope clause is selected from two fixed
   // alternatives, while all dates and canteen IDs remain positional parameters.
@@ -147,8 +150,8 @@ export async function operational(req,res){
   ]);
   const n=v=>Number(v||0); const mapNums=(rows,keys)=>rows.map(r=>{const x={...r};for(const k of keys)if(x[k]!=null)x[k]=n(x[k]);return x});
   const saleRows=mapNums(sales,['amount','quantity','rate']);
-  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:purchases.filter(x=>x.status!=='CANCELLED').reduce((a,x)=>a+n(x.total),0)};
-  summary.netPosition=summary.sales-summary.manualExpenses;
+  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),stcSales:saleRows.filter(x=>x.channel==='STC').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:purchases.filter(x=>x.status!=='CANCELLED').reduce((a,x)=>a+n(x.total),0)};
+  summary.netPosition=summary.sales-Math.round(summary.manualExpenses*100);
   res.json({success:true,data:{from,to,scope:all?'ALL_CANTEENS':'SELECTED_CANTEEN',summary,closing:mapNums(closing,['opening','received','consumed','adjustment','closing']),stockMovements:mapNums(movements,['quantity']),purchases:mapNums(purchases,['subtotal','tax','otherCharges','discount','total','amountPaid','balanceDue']),supplierPurchases:mapNums(suppliers,['purchases','total','balanceDue']),gas:mapNums(gas,['quantity','rate','amount']),consumption:mapNums(consumption,['rate','aQty','bQty','cQty','aAmount','bAmount','cAmount','totalQty','totalAmount']),sales:saleRows,expenses:mapNums(expenses,['amount']),adjustments:mapNums(adjustments,['quantity']),accountingNote:'Manual expenses drive the Day Book expense total. Consumption cost is reported separately and is not double-counted as a manual expense.'}});
 }
 
@@ -175,3 +178,11 @@ export async function exportWorkbook(req,res){
     if(error&&!res.headersSent)res.status(500).json({success:false,message:'Unable to download the Excel export'});
   });
 }
+
+export const dashboard=async(req,res)=>{logs.info({report:'dashboard'},'Loading sales report');try{return await dashboardImpl(req,res)}catch(error){logs.error({report:'dashboard',message:error.message},'Sales report failed');throw error}};
+
+export const sales=async(req,res)=>{logs.info({report:'sales'},'Loading sales report');try{return await salesImpl(req,res)}catch(error){logs.error({report:'sales',message:error.message},'Sales report failed');throw error}};
+
+export const dayBook=async(req,res)=>{logs.info({report:'dayBook'},'Loading sales report');try{return await dayBookImpl(req,res)}catch(error){logs.error({report:'dayBook',message:error.message},'Sales report failed');throw error}};
+
+export const operational=async(req,res)=>{logs.info({report:'operational'},'Loading sales report');try{return await operationalImpl(req,res)}catch(error){logs.error({report:'operational',message:error.message},'Sales report failed');throw error}};
