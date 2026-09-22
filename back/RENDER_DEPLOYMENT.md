@@ -39,3 +39,17 @@ For future schema updates, run `npm run db:migrate` from `back` against the depl
 Set the frontend API base URL to `https://YOUR-SERVICE.onrender.com/api/v1` and redeploy the frontend. Cookie refresh/login requests must use `credentials: 'include'` with fetch or `withCredentials: true` with Axios. The Blueprint enables secure cross-site cookies; browsers that block third-party cookies may require frontend and API custom domains under the same parent domain.
 
 Render documentation: [Express deployment](https://render.com/docs/deploy-node-express-app), [Blueprint reference](https://render.com/docs/blueprint-spec), [deployment lifecycle](https://render.com/docs/deploys).
+
+## Brevo email setup
+
+Create a Brevo API key (not an SMTP key), activate transactional sending, and verify your sender in Brevo. Authenticate your sending domain following Brevo instructions.
+
+In Render Environment set EMAIL_PROVIDER=brevo, BREVO_API_KEY, BREVO_SENDER_EMAIL (verified sender), BREVO_SENDER_NAME=Krishna Facility, and APP_URL=https://krishnafacility.in. Deploy the updated backend. Existing manual deployments need these variables added manually; local .env does not configure Render.
+
+Both onboarding and password-reset emails use HTTPS. No template IDs or new packages are required. Provider acceptance logs a message ID; inspect Brevo transactional logs for actual delivery or rejection.
+
+Requests time out after 15 seconds with no automatic retry or SMTP fallback. Check Brevo logs before retrying ambiguous failures. Managers resend generates a new temporary password and revokes sessions.
+
+For local SMTP select EMAIL_PROVIDER=smtp. When provider is unset, a Brevo API key selects Brevo; otherwise SMTP is used. Never expose API keys in frontend settings.
+
+Reference: https://developers.brevo.com/docs/send-a-transactional-email

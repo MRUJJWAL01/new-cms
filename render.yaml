@@ -26,3 +26,13 @@ services:
         value: none
       - key: LOG_LEVEL
         value: info
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: Krishna Facility
+      - key: APP_URL
+        value: https://krishnafacility.in
