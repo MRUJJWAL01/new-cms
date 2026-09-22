@@ -7,34 +7,41 @@ const config = () => ({
   host: clean(process.env.SMTP_HOST),
   port: Number(process.env.SMTP_PORT || 587),
   user: clean(process.env.SMTP_USER),
-  pass: clean(process.env.SMTP_PASS),
+  pass: /^smtp\.gmail\.com$/i.test(clean(process.env.SMTP_HOST)) ? clean(process.env.SMTP_PASS).replace(/\s/g, '') : clean(process.env.SMTP_PASS),
   from: clean(process.env.SMTP_FROM || process.env.SMTP_USER),
-  secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true',
+  secure: clean(process.env.SMTP_SECURE).toLowerCase() === 'true' || (!clean(process.env.SMTP_SECURE) && Number(process.env.SMTP_PORT) === 465),
   appUrl: clean(process.env.APP_URL || process.env.FRONTEND_URL || 'https://krishnafacility.in')
 });
 
 function smtpSession(c, message) {
   return new Promise((resolve, reject) => {
-    let socket, buffer='', queue=[], timer;
-    const fail=e=>{clearTimeout(timer);try{socket?.destroy()}catch{};reject(e instanceof Error?e:new Error(String(e)))};
+    let socket, buffer='', queue=[], timer, settled=false;
+    const fail=e=>{if(settled)return;settled=true;clearTimeout(timer);const error=e instanceof Error?e:new Error(String(e));for(const q of queue.splice(0))q.rej(error);socket?.destroy();reject(error)};
     const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>fail(new Error('SMTP connection timed out')),15000)};
     const wait=(codes)=>new Promise((res,rej)=>{queue.push({codes:new Set(codes),res,rej});arm()});
     const parse=chunk=>{buffer+=chunk.toString();let lines=buffer.split(/\r?\n/);buffer=lines.pop();for(const line of lines){if(!/^\d{3}[ -]/.test(line))continue;if(line[3]==='-')continue;const q=queue.shift();if(!q)continue;clearTimeout(timer);const code=Number(line.slice(0,3));q.codes.has(code)?q.res(line):q.rej(new Error(`SMTP ${line}`));}};
     const write=s=>socket.write(s+'\r\n');
-    const start = async s => {socket=s;socket.setEncoding('utf8');socket.on('data',parse);socket.on('error',fail);try{
+    const closed=()=>fail(new Error('SMTP connection closed before the email was accepted'));
+    const start = async s => {socket=s;socket.setEncoding('utf8');socket.on('data',parse);socket.on('error',fail);socket.on('close',closed);try{
       await wait([220]); write('EHLO canteen-app'); await wait([250]);
-      if(!c.secure){write('STARTTLS');await wait([220]);const old=socket;old.removeAllListeners('data');old.removeAllListeners('error');socket=tls.connect({socket:old,servername:c.host},()=>{});socket.setEncoding('utf8');socket.on('data',parse);socket.on('error',fail);write('EHLO canteen-app');await wait([250]);}
+      if(!c.secure){write('STARTTLS');await wait([220]);const old=socket;old.removeListener('data',parse);old.removeListener('close',closed);socket=tls.connect({socket:old,servername:c.host});socket.setEncoding('utf8');socket.on('data',parse);socket.on('error',fail);socket.on('close',closed);await new Promise((res,rej)=>{arm();socket.once('secureConnect',()=>{clearTimeout(timer);res()});socket.once('error',rej);socket.once('close',()=>rej(new Error('SMTP TLS connection closed')))});write('EHLO canteen-app');await wait([250]);}
       write('AUTH LOGIN');await wait([334]);write(Buffer.from(c.user).toString('base64'));await wait([334]);write(Buffer.from(c.pass).toString('base64'));await wait([235]);
       write(`MAIL FROM:<${c.from}>`);await wait([250]);write(`RCPT TO:<${message.to}>`);await wait([250,251]);write('DATA');await wait([354]);
-      socket.write(message.raw.replace(/^\./gm,'..')+'\r\n.\r\n');await wait([250]);write('QUIT');resolve();
+      socket.write(message.raw.replace(/^\./gm,'..')+'\r\n.\r\n');await wait([250]);settled=true;clearTimeout(timer);socket.end('QUIT\r\n');resolve();
     }catch(e){fail(e)}};
     if(c.secure) start(tls.connect({host:c.host,port:c.port,servername:c.host})); else start(net.connect({host:c.host,port:c.port}));
   });
 }
 
 export function emailConfigured(){const c=config();return Boolean(c.host&&c.port&&c.user&&c.pass&&c.from)}
+function requireEmailConfig(c){
+  const missing=['host','user','pass','from'].filter(key=>!c[key]).map(key=>`SMTP_${key.toUpperCase()}`);
+  if(!Number.isInteger(c.port)||c.port<1||c.port>65535)missing.push('SMTP_PORT');
+  if(missing.length){logs.error({missing},'Email configuration is incomplete');throw new Error(`Email configuration is missing or invalid: ${missing.join(', ')}`)}
+  logs.info({host:c.host,port:c.port,secure:c.secure},'Email transport configured');
+}
 export async function sendManagerOnboarding({name,email,password,canteenName}){
-  const c=config(); if(!emailConfigured()) throw new Error('Onboarding email is not configured on the server');
+  const c=config(); requireEmailConfig(c);
   const subject='Welcome aboard - Krishna Facility Canteen Manager';
   const esc=v=>String(v||'').replace(/[&<>\"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const loginUrl=c.appUrl.replace(/\/$/,'')+'/login';
@@ -45,7 +52,7 @@ export async function sendManagerOnboarding({name,email,password,canteenName}){
 }
 
 export async function sendPasswordResetEmail({name,email,token}){
-  const c=config(); if(!emailConfigured()) throw new Error('Password reset email is not configured on the server');
+  const c=config(); requireEmailConfig(c);
   const resetUrl=`${c.appUrl.replace(/\/$/,'')}/reset-password?token=${encodeURIComponent(token)}`;
   logs.info({email},'Sending password reset email');
   const subject='Reset your Canteen Management password';
@@ -53,4 +60,3 @@ export async function sendPasswordResetEmail({name,email,token}){
   const raw=[`From: ${c.from}`,`To: ${email}`,`Subject: ${subject}`,'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','',text].join('\r\n');
   try{await smtpSession(c,{to:email,raw});logs.info({email},'Password reset email sent')}catch(error){logs.error({email,message:error.message},'Password reset email failed');throw error}
 }
-
