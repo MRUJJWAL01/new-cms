@@ -36,8 +36,9 @@ export async function stockHistory(req,res){
       FROM "IngredientBatch" WHERE "canteenId"=${req.canteenId}::uuid AND active=true AND quantity>0 GROUP BY "ingredientId"
     ) b ON b."ingredientId"=i.id
     WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true GROUP BY i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",b."expiringBatches" ORDER BY i.name`;
+  const valueRows=await db.$queryRaw`SELECT COALESCE(sum(quantity*"unitCost"),0) AS "stockValue" FROM "IngredientBatch" WHERE "canteenId"=${req.canteenId}::uuid AND active=true`;
   logs.info('Ingredient stock history loaded',{canteenId:req.canteenId,date,count:rows.length});
-  res.json({success:true,data:{date,items:rows.map(x=>({...x,nextExpiryDate:x.nextExpiryDate,expiringBatches:Number(x.expiringBatches||0),opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
+  res.json({success:true,data:{date,stockValue:Number(valueRows[0]?.stockValue||0),items:rows.map(x=>({...x,nextExpiryDate:x.nextExpiryDate,expiringBatches:Number(x.expiringBatches||0),opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
  }catch(e){logs.error('Failed to load ingredient stock history',{canteenId:req.canteenId,message:e.message});throw e}
 }
 
