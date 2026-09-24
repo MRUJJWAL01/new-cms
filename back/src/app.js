@@ -60,7 +60,7 @@ app.use(systemRoutes);
 app.use('/api/v1', apiLimiter);
 app.use('/api/v1', idempotency);
 app.use('/api/v1/auth', authRoutes);
-const scopedOperationalPaths=['/api/v1/categories','/api/v1/foods','/api/v1/staff','/api/v1/suppliers','/api/v1/purchases','/api/v1/inventory','/api/v1/orders','/api/v1/payments','/api/v1/reports','/api/v1/notifications','/api/v1/invoices','/api/v1/recipes','/api/v1/ingredients','/api/v1/production','/api/v1/food-cost','/api/v1/contracts','/api/v1/daily-sales','/api/v1/gas','/api/v1/consumption','/api/v1/expenses'];
+const scopedOperationalPaths=['/api/v1/categories','/api/v1/foods','/api/v1/staff','/api/v1/purchases','/api/v1/inventory','/api/v1/orders','/api/v1/payments','/api/v1/reports','/api/v1/notifications','/api/v1/invoices','/api/v1/recipes','/api/v1/ingredients','/api/v1/production','/api/v1/food-cost','/api/v1/contracts','/api/v1/daily-sales','/api/v1/gas','/api/v1/consumption','/api/v1/expenses'];
 app.use(scopedOperationalPaths, requireAuth, requireCanteenScope);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/foods', foodRoutes);

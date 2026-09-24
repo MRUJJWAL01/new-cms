@@ -11,7 +11,7 @@ const CRITICAL=[
  /^\/api\/v1\/consumption(?:\/|$)/,
  /^\/api\/v1\/daily-sales(?:\/|$)/,
  /^\/api\/v1\/expenses(?:\/|$)/,
- /^\/api\/v1\/(?:managers|staff)(?:\/|$)/,
+ /^\/api\/v1\/(?:managers|staff|suppliers)(?:\/|$)/,
  /^\/api\/v1\/auth\/(?:forgot-password|reset-password|change-password)(?:\/|$)/,
  /^\/api\/v1\/gas(?:\/|$)/
 ];

@@ -32,7 +32,7 @@ try {
   for (const table of scopedTables) {
   // User is special: operator/admin users are not stored in User.canteenId.
   // CANTEEN_MANAGER isolation is authoritative through UserCanteen below.
-  if (table === 'User') continue;
+  if (table === 'User' || table === 'Supplier') continue;
 
   const nullCount = Number(
     (

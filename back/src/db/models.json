@@ -629,6 +629,29 @@
       "from": "canteenId",
       "to": "id",
       "list": false
+    },
+    "city": {
+      "type": "String",
+      "list": false,
+      "column": "city"
+    },
+    "state": {
+      "type": "String",
+      "list": false,
+      "column": "state"
+    },
+    "pincode": {
+      "type": "String",
+      "list": false,
+      "column": "pincode"
+    },
+    "assignments": {
+      "type": "SupplierCanteen",
+      "list": true,
+      "relation": true,
+      "from": "id",
+      "to": "supplierId",
+      "reverse": true
     }
   },
   "Inventory": {
@@ -2967,6 +2990,30 @@
       "type": "DateTime",
       "list": false,
       "column": "updatedAt"
+    }
+  },
+  "SupplierCanteen": {
+    "id": {
+      "type": "String",
+      "list": false,
+      "column": "id"
+    },
+    "supplierId": {
+      "type": "String",
+      "list": false,
+      "column": "supplierId"
+    },
+    "canteenId": {
+      "type": "String",
+      "list": false,
+      "column": "canteenId"
+    },
+    "canteen": {
+      "type": "Canteen",
+      "list": false,
+      "relation": true,
+      "from": "canteenId",
+      "to": "id"
     }
   }
 }

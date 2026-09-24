@@ -25,7 +25,7 @@ export async function importClientWorkbooks({adminId=null,canteenId=null}={}){
   const existing=await db.$queryRaw`SELECT id,name FROM "Ingredient" WHERE "canteenId"=${canteen.id}::uuid`;
   const known=new Set(existing.map(x=>normalizeStockKey(canonicalStockName(x.name))));
   for(const row of source.stockMaster){const name=canonicalStockName(clean(row.name)),norm=normalizeStockKey(name);if(!known.has(norm)){await db.ingredient.create({data:{canteenId:canteen.id,name,baseUnit:row.baseUnit,category:stockCategory(name),active:true,reorderLevel:0,costPerBaseUnit:0}});known.add(norm)}}
-  for(const name of source.suppliers){if(!await db.supplier.findFirst({where:{name,canteenId:canteen.id}}))await db.supplier.create({data:{canteenId:canteen.id,name,company:name,status:'ACTIVE',phone:'9000000000'}})}
+  for(const name of source.suppliers){await db.$transaction(async tx=>{let supplier=await tx.supplier.findFirst({where:{name,canteenId:canteen.id}});if(!supplier)supplier=await tx.supplier.create({data:{canteenId:canteen.id,name,company:name,status:'ACTIVE',phone:'9000000000'}});if(!await tx.supplierCanteen.findFirst({where:{supplierId:supplier.id,canteenId:canteen.id}}))await tx.supplierCanteen.create({data:{supplierId:supplier.id,canteenId:canteen.id}})})}
 
   // Preserve every extracted workbook row first. This is the lossless source-of-truth layer.
   const rawGroups=[

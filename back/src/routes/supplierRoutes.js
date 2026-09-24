@@ -1,3 +1,22 @@
-import {Router} from 'express';import {body,param} from 'express-validator';import {requireAuth,requireRoles} from '../middleware/auth.js';import {validate} from '../middleware/validation.js';import {asyncHandler} from '../utils/asyncHandler.js';import * as c from '../controllers/supplierController.js';
-const r=Router();const id=param('id').isUUID();const fields=[body('name').isString().trim().isLength({min:2,max:120}),body('company').optional().isString().trim().isLength({max:120}),body('phone').isString().trim().isLength({min:5,max:20}),body('email').optional({values:'falsy'}).isEmail(),body('address').optional().isString().trim().isLength({max:300}),body('gstNumber').optional().isString().trim().isLength({max:30}),body('status').optional().isIn(['ACTIVE','INACTIVE'])];r.use(requireAuth);r.get('/',asyncHandler(c.list));r.get('/:id',[id],validate,asyncHandler(c.getOne));r.post('/',requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER'),fields,validate,asyncHandler(c.create));r.put('/:id',requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER'),[id,...fields],validate,asyncHandler(c.update));r.delete('/:id',requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER'),[id],validate,asyncHandler(c.remove));export default r;
-
+import {Router} from 'express';
+import {body,param} from 'express-validator';
+import {requireAuth,requireRoles} from '../middleware/auth.js';
+import {requireCanteenScope} from '../middleware/canteenScope.js';
+import {validate} from '../middleware/validation.js';
+import {asyncHandler} from '../utils/asyncHandler.js';
+import {ApiError} from '../utils/apiError.js';
+import logs from '../config/logger.js';
+import {supplierErrors,normalizeSupplier} from '../utils/supplierValidation.js';
+import {lookupPincode} from '../controllers/canteenController.js';
+import * as c from '../controllers/supplierController.js';
+const r=Router(),id=param('id').isUUID(),roles=requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER');
+const fields=[body('canteenIds').optional().isArray({min:1,max:100}),body('canteenIds.*').isUUID()];
+function supplierValidation(req,res,next){const errors=supplierErrors(req.body);if(Object.keys(errors).length){logs.error({fields:Object.keys(errors)},'Supplier validation failed');return next(new ApiError(422,'Check supplier details',Object.entries(errors).map(([field,message])=>({field,message}))))}Object.assign(req.body,normalizeSupplier(req.body));logs.info('Supplier validation passed');next()}
+r.use(requireAuth,roles);
+r.use((req,res,next)=>{const admin=['MASTER_ADMIN','ADMIN'].includes(req.user.role);if(admin&&(req.query.scope==='all'||req.method!=='GET'||req.path.startsWith('/pincode/')||!req.get('x-canteen-id')))return next();return requireCanteenScope(req,res,next)});
+r.get('/pincode/:pincode',[param('pincode').matches(/^[1-9]\d{5}$/)],validate,asyncHandler(lookupPincode));
+r.get('/',asyncHandler(c.list));r.get('/:id',[id],validate,asyncHandler(c.getOne));
+r.post('/',fields,validate,supplierValidation,asyncHandler(c.create));
+r.put('/:id',[id,...fields],validate,supplierValidation,asyncHandler(c.update));
+r.delete('/:id',[id],validate,asyncHandler(c.remove));
+export default r;

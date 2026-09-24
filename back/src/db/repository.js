@@ -64,8 +64,8 @@ export function createRepository(connection, inTransaction = false) {
   };
 
   for (const [name, fields] of Object.entries(models)) {
-    const scoped = Boolean(fields.canteenId);
-    const scopeWhere = (where = {}) => { const id=currentCanteenId(); return scoped && id ? { AND:[where||{}, {canteenId:id}] } : (where||{}); };
+    const scoped = Boolean(fields.canteenId) && name !== 'SupplierCanteen';
+    const scopeWhere = (where = {}) => { const id=currentCanteenId(); return scoped && id ? { AND:[where||{}, name==='Supplier'?{assignments:{canteenId:id}}:{canteenId:id}] } : (where||{}); };
     const scopeData = (data = {}) => { const id=currentCanteenId(); return scoped && id ? {...data,canteenId:id} : data; };
     const table = quote(name);
     const column = field => {
@@ -86,6 +86,10 @@ export function createRepository(connection, inTransaction = false) {
         if (!fields[field] && field === 'recipeId_ingredientId') { parts.push(whereSQL(value, values)); continue; }
         if (fields[field]?.relation) {
           const meta = fields[field], target = models[meta.type];
+          if(name==='Canteen'&&field==='suppliers'){
+            parts.push('EXISTS (SELECT 1 FROM "SupplierCanteen" JOIN "Supplier" ON "Supplier".id="SupplierCanteen"."supplierId" WHERE "SupplierCanteen"."canteenId"="Canteen".id AND '+filters.Supplier(value,values)+')');
+            continue;
+          }
           parts.push('EXISTS (SELECT 1 FROM ' + quote(meta.type) + ' WHERE ' + quote(meta.type) + '.' + quote(target[meta.to].column) + ' = ' + table + '.' + column(meta.from) + ' AND ' + filters[meta.type](value, values) + ')');
           continue;
         }
@@ -125,12 +129,12 @@ export function createRepository(connection, inTransaction = false) {
           result._count = {};
           for (const rel of Object.keys(options.select)) {
             const meta = fields[rel];
-            result._count[rel] = await db[key(meta.type)].count({ where: { [meta.to]: row[meta.from] } });
+            result._count[rel] = await db[key(meta.type)].count({ where: name==='Canteen'&&rel==='suppliers'?{assignments:{canteenId:row.id}}:{ [meta.to]: row[meta.from] } });
           }
         } else if (fields[field]?.relation) {
           const meta = fields[field];
           const nested = options === true ? {} : options;
-          result[field] = row[meta.from] == null ? (meta.list ? [] : null) : await db[key(meta.type)][meta.list ? 'findMany' : 'findFirst']({ ...nested, where: { AND: [nested.where || {}, { [meta.to]: row[meta.from] }] } });
+          result[field] = row[meta.from] == null ? (meta.list ? [] : null) : await db[key(meta.type)][meta.list ? 'findMany' : 'findFirst']({ ...nested, where: { AND: [nested.where || {}, name==='Canteen'&&field==='suppliers'?{assignments:{canteenId:row.id}}:{ [meta.to]: row[meta.from] }] } });
         } else { column(field); result[field] = row[field]; }
       }
       return result;
