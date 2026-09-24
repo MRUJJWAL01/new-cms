@@ -64,8 +64,8 @@ export function createRepository(connection, inTransaction = false) {
   };
 
   for (const [name, fields] of Object.entries(models)) {
-    const scoped = Boolean(fields.canteenId) && name !== 'SupplierCanteen';
-    const scopeWhere = (where = {}) => { const id=currentCanteenId(); return scoped && id ? { AND:[where||{}, name==='Supplier'?{assignments:{canteenId:id}}:{canteenId:id}] } : (where||{}); };
+    const scoped = Boolean(fields.canteenId) && !['Supplier','SupplierCanteen'].includes(name);
+    const scopeWhere = (where = {}) => { const id=currentCanteenId(); return scoped && id ? { AND:[where||{},{canteenId:id}] } : (where||{}); };
     const scopeData = (data = {}) => { const id=currentCanteenId(); return scoped && id ? {...data,canteenId:id} : data; };
     const table = quote(name);
     const column = field => {

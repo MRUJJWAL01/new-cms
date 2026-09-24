@@ -25,11 +25,12 @@ try {
  const connection={query:async(sql,values=[])=>{queries.push({sql,values});return {rows:[],rowCount:0}}};
  const db=createRepository(connection);
  await runWithCanteenScope('canteen-a',()=>db.supplier.findMany({where:{status:'ACTIVE'}}));
- assert.match(queries.at(-1).sql,/SupplierCanteen/);
- assert.ok(queries.at(-1).values.includes('canteen-a'));
+ assert.doesNotMatch(queries.at(-1).sql,/SupplierCanteen/);
+ assert.equal(queries.at(-1).values.includes('canteen-a'),false);
  await runWithCanteenScope('canteen-a',()=>db.supplierCanteen.findMany({where:{supplierId:'supplier-a'}}));
  assert.doesNotMatch(queries.at(-1).sql,/canteen-a/);
  assert.equal(queries.at(-1).values.includes('canteen-a'),false);
+ assert.match(fs.readFileSync(new URL('../src/controllers/supplierController.js',import.meta.url),'utf8'),/existing\?existing\.assignments\.map\(a=>a\.canteenId\):\[\]/);
  logs.info('Supplier configuration checks passed');
 } catch(error) {
  logs.error('Supplier configuration checks failed',error);
