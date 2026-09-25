@@ -21,7 +21,7 @@ export async function stockHistory(req,res){
  try{
   const date=/^\d{4}-\d{2}-\d{2}$/.test(req.query.date||'')?req.query.date:new Date().toISOString().slice(0,10);
   logs.info('Loading ingredient stock history',{canteenId:req.canteenId,date});
-  const rows=await db.$queryRaw`
+  const [rows,stockValueRows]=await Promise.all([db.$queryRaw`
     SELECT i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",COALESCE(b."expiringBatches",0) AS "expiringBatches",
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) < ${date}::date THEN l.quantity ELSE 0 END),0) AS opening,
       COALESCE(sum(CASE WHEN COALESCE(l."movementDate", l."createdAt"::date) = ${date}::date AND l.type='PURCHASE' THEN l.quantity ELSE 0 END),0) AS received,
@@ -35,9 +35,10 @@ export async function stockHistory(req,res){
         count(*) FILTER (WHERE "expiryDate" IS NOT NULL AND "expiryDate"<=(${date}::date + interval '7 days')) AS "expiringBatches"
       FROM "IngredientBatch" WHERE "canteenId"=${req.canteenId}::uuid AND active=true AND quantity>0 GROUP BY "ingredientId"
     ) b ON b."ingredientId"=i.id
-    WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true GROUP BY i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",b."expiringBatches" ORDER BY i.name`;
+    WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true GROUP BY i.id,i.name,i."baseUnit",i."reorderLevel",b."nextExpiryDate",b."expiringBatches" ORDER BY i.name`,
+    db.$queryRaw`SELECT COALESCE(sum(b.quantity*COALESCE(NULLIF(b."unitCost",0),i."costPerBaseUnit",0)),0) "stockValue" FROM "IngredientBatch" b JOIN "Ingredient" i ON i.id=b."ingredientId" WHERE b."canteenId"=${req.canteenId}::uuid AND b.active=true AND b.quantity>0`]);
   logs.info('Ingredient stock history loaded',{canteenId:req.canteenId,date,count:rows.length});
-  res.json({success:true,data:{date,items:rows.map(x=>({...x,nextExpiryDate:x.nextExpiryDate,expiringBatches:Number(x.expiringBatches||0),opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
+  res.json({success:true,data:{date,stockValue:Number(stockValueRows[0]?.stockValue||0),items:rows.map(x=>({...x,nextExpiryDate:x.nextExpiryDate,expiringBatches:Number(x.expiringBatches||0),opening:Number(x.opening),received:Number(x.received),consumption:Number(x.consumption),adjustments:Number(x.adjustments),other:Number(x.other),closing:Number(x.closing)}))}})
  }catch(e){logs.error('Failed to load ingredient stock history',{canteenId:req.canteenId,message:e.message});throw e}
 }
 

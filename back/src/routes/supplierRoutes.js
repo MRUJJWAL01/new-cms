@@ -1,5 +1,5 @@
 import {Router} from 'express';
-import {body,param} from 'express-validator';
+import {param} from 'express-validator';
 import {requireAuth,requireRoles} from '../middleware/auth.js';
 import {requireCanteenScope} from '../middleware/canteenScope.js';
 import {validate} from '../middleware/validation.js';
@@ -10,13 +10,12 @@ import {supplierErrors,normalizeSupplier} from '../utils/supplierValidation.js';
 import {lookupPincode} from '../controllers/canteenController.js';
 import * as c from '../controllers/supplierController.js';
 const r=Router(),id=param('id').isUUID(),roles=requireRoles('MASTER_ADMIN','ADMIN','CANTEEN_MANAGER');
-const fields=[body('canteenIds').optional().isArray({max:100}),body('canteenIds.*').isUUID()];
 function supplierValidation(req,res,next){const errors=supplierErrors(req.body);if(Object.keys(errors).length){logs.error({fields:Object.keys(errors)},'Supplier validation failed');return next(new ApiError(422,'Check supplier details',Object.entries(errors).map(([field,message])=>({field,message}))))}Object.assign(req.body,normalizeSupplier(req.body));logs.info('Supplier validation passed');next()}
 r.use(requireAuth,roles);
 r.use((req,res,next)=>{const admin=['MASTER_ADMIN','ADMIN'].includes(req.user.role);if(admin&&(req.query.scope==='all'||req.method!=='GET'||req.path.startsWith('/pincode/')||!req.get('x-canteen-id')))return next();return requireCanteenScope(req,res,next)});
 r.get('/pincode/:pincode',[param('pincode').matches(/^[1-9]\d{5}$/)],validate,asyncHandler(lookupPincode));
 r.get('/',asyncHandler(c.list));r.get('/:id',[id],validate,asyncHandler(c.getOne));
-r.post('/',fields,validate,supplierValidation,asyncHandler(c.create));
-r.put('/:id',[id,...fields],validate,supplierValidation,asyncHandler(c.update));
+r.post('/',supplierValidation,asyncHandler(c.create));
+r.put('/:id',[id],validate,supplierValidation,asyncHandler(c.update));
 r.delete('/:id',[id],validate,asyncHandler(c.remove));
 export default r;

@@ -30,7 +30,9 @@ try {
  await runWithCanteenScope('canteen-a',()=>db.supplierCanteen.findMany({where:{supplierId:'supplier-a'}}));
  assert.doesNotMatch(queries.at(-1).sql,/canteen-a/);
  assert.equal(queries.at(-1).values.includes('canteen-a'),false);
- assert.match(fs.readFileSync(new URL('../src/controllers/supplierController.js',import.meta.url),'utf8'),/existing\?existing\.assignments\.map\(a=>a\.canteenId\):\[\]/);
+ const controller=fs.readFileSync(new URL('../src/controllers/supplierController.js',import.meta.url),'utf8');
+ assert.match(controller,/Ignoring supplier canteen metadata/);
+ assert.doesNotMatch(controller,/Only an admin can configure supplier canteen metadata/);
  logs.info('Supplier configuration checks passed');
 } catch(error) {
  logs.error('Supplier configuration checks failed',error);
