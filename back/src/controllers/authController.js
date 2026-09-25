@@ -11,6 +11,7 @@ import {
 } from '../utils/tokens.js';
 import env from '../config/env.js';
 import { sendPasswordResetEmail } from '../services/onboardingEmailService.js';
+import logs from '../config/logger.js';
 
 function durationToMs(value) {
   const match = String(value).trim().match(/^(\d+)(s|m|h|d)$/i);
@@ -39,6 +40,18 @@ function clearRefreshCookie(res) {
     sameSite: env.cookieSameSite,
     path: '/api/v1/auth'
   });
+}
+
+function refreshTokenFromRequest(req) {
+  const cookieToken = req.cookies?.refreshToken;
+  if (cookieToken) return { token: cookieToken, source: 'cookie' };
+  const bodyToken = typeof req.body?.refreshToken === 'string' ? req.body.refreshToken.trim() : '';
+  if (bodyToken) {
+    logs.info({ source: 'body' }, 'Refresh token fallback received');
+    return { token: bodyToken, source: 'body' };
+  }
+  logs.error({ hasCookie: false, hasBodyToken: false }, 'Refresh token missing from request');
+  return { token: '', source: 'missing' };
 }
 
 function publicUser(user) {
@@ -81,10 +94,11 @@ export async function register(req, res) {
 
   const tokens = await issueTokenPair(user);
   setRefreshCookie(res, tokens.refreshToken);
+  logs.info({ userId: user.id }, 'Registration token pair issued');
   res.status(201).json({
     success: true,
     message: 'Registration successful',
-    data: { user: publicUser(user), accessToken: tokens.accessToken }
+    data: { user: publicUser(user), accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }
   });
 }
 
@@ -105,15 +119,16 @@ export async function login(req, res) {
 
   const tokens = await issueTokenPair(user);
   setRefreshCookie(res, tokens.refreshToken);
+  logs.info({ userId: user.id }, 'Login token pair issued');
   res.json({
     success: true,
     message: user.mustChangePassword ? 'Password change required' : 'Login successful',
-    data: { user: publicUser(user), accessToken: tokens.accessToken, passwordChangeRequired: Boolean(user.mustChangePassword) }
+    data: { user: publicUser(user), accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, passwordChangeRequired: Boolean(user.mustChangePassword) }
   });
 }
 
 export async function refresh(req, res) {
-  const token = req.cookies?.refreshToken;
+  const { token, source } = refreshTokenFromRequest(req);
   if (!token) throw new ApiError(401, 'Refresh token missing');
 
   let payload;
@@ -158,15 +173,16 @@ export async function refresh(req, res) {
   });
 
   setRefreshCookie(res, nextRefreshToken);
+  logs.info({ userId: user.id, source }, 'Refresh token rotated');
   res.json({
     success: true,
     message: 'Token refreshed',
-    data: { accessToken: signAccessToken(user) }
+    data: { accessToken: signAccessToken(user), refreshToken: nextRefreshToken }
   });
 }
 
 export async function logout(req, res) {
-  const token = req.cookies?.refreshToken;
+  const { token, source } = refreshTokenFromRequest(req);
   if (token) {
     try {
       const payload = verifyRefreshToken(token);
@@ -174,8 +190,10 @@ export async function logout(req, res) {
         where: { userId: payload.sub, tokenId: payload.tokenId, revokedAt: null },
         data: { revokedAt: new Date() }
       });
+      logs.info({ userId: payload.sub, source }, 'Refresh token revoked during logout');
     } catch {
       // Logout remains idempotent for missing/invalid/expired cookies.
+      logs.error({ source }, 'Logout refresh token revoke skipped');
     }
   }
 
