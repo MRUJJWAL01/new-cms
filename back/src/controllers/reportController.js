@@ -17,19 +17,23 @@ function range(req) {
 }
 
 async function dashboardImpl(req,res){
- const today=new Date().toISOString().slice(0,10);
- const [canteen,sales,expenses,purchases,consumption,stock,contract,activity]=await Promise.all([
+ const today=String(req.query.date||new Date().toISOString().slice(0,10)).trim();
+ const selectedDate=new Date(`${today}T00:00:00.000Z`);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(today)||Number.isNaN(selectedDate.getTime())||selectedDate.toISOString().slice(0,10)!==today){logs.error({report:'dashboard',date:today},'Invalid dashboard date');throw new ApiError(400,'Invalid dashboard date')}
+ logs.info({report:'dashboard',date:today,canteenId:req.canteenId},'Loading dashboard totals by date');
+ const [canteen,sales,expenses,purchases,gasExpense,consumption,stock,contract,activity]=await Promise.all([
   db.canteen.findFirst({where:{id:req.canteenId}}),
   db.$queryRaw`SELECT COALESCE(sum(e.amount),0) revenue,COALESCE(sum(e.amount) FILTER(WHERE e.channel='CASH'),0) cash,COALESCE(sum(e.amount) FILTER(WHERE e.channel='BILL_TO_COMPANY'),0) "billToCompany",COALESCE(sum(e.amount) FILTER(WHERE e.channel='STC'),0) stc FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(amount),0) total FROM "ManualExpense" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' AND "expenseDate"=${today}::date`,
-  db.$queryRaw`SELECT COALESCE(sum(total),0) total FROM "Purchase" WHERE "canteenId"=${req.canteenId}::uuid AND status<>'CANCELLED' AND "purchaseDate"::date=${today}::date`,
+  db.$queryRaw`SELECT COALESCE(sum(total),0) total,COALESCE(sum("balanceDue"),0) "balanceDue" FROM "Purchase" WHERE "canteenId"=${req.canteenId}::uuid AND status<>'CANCELLED' AND "purchaseDate"::date=${today}::date`,
+  db.$queryRaw`SELECT COALESCE(sum(amount),0) total FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid AND direction='INWARD' AND "movementDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(("aQty"+"bQty"+"cQty")*rate),0) total FROM "DailyConsumption" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' AND "consumptionDate"=${today}::date`,
   db.$queryRaw`SELECT count(*)::int "itemCount",count(*) FILTER(WHERE COALESCE(i."reorderLevel",0)>0 AND x.qty<=i."reorderLevel")::int "lowStock",COALESCE(sum(x.value),0) "stockValue" FROM "Ingredient" i LEFT JOIN LATERAL (SELECT COALESCE(sum(b.quantity),0) qty,COALESCE(sum(b.quantity*COALESCE(NULLIF(b."unitCost",0),i."costPerBaseUnit",0)),0) value FROM "IngredientBatch" b WHERE b."ingredientId"=i.id AND b."canteenId"=i."canteenId" AND b.active=true AND b.quantity>0) x ON true WHERE i."canteenId"=${req.canteenId}::uuid AND i.active=true`,
   db.$queryRaw`SELECT id,"contractNumber",title,status,"endDate",GREATEST(("endDate"::date-${today}::date),0) "daysRemaining" FROM "Contract" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' ORDER BY "endDate" ASC LIMIT 1`,
   db.$queryRaw`SELECT a."entityType",a.action,a.reason,a."createdAt",u.name "createdByName" FROM "OperationalAuditLog" a LEFT JOIN "User" u ON u.id=a."createdById" WHERE a."canteenId"=${req.canteenId}::uuid ORDER BY a."createdAt" DESC LIMIT 8`
  ]);
  const x=sales[0]||{},st=stock[0]||{};
- res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,billToCompanySales:x.billToCompany||0,stcSales:x.stc||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
+ res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,billToCompanySales:x.billToCompany||0,stcSales:x.stc||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayUnpaidPurchases:purchases[0]?.balanceDue||0,todayGasExpense:gasExpense[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
 }
 
 async function salesImpl(req,res){
@@ -87,11 +91,12 @@ export async function inventory(req, res) {
   }) });
 }
 
-// Day Book keeps accounting cash/manual expenses separate from stock consumption cost.
-// Consumption cost is operational information only and is deliberately excluded from net cash result.
+// Day Book keeps accounting cash/manual/gas expenses separate from stock consumption cost.
+// Consumption cost is operational information and unpaid purchases are shown as open dues.
 async function dayBookImpl(req,res){
   const {from,to}=range(req);
-  const [saleRows,expenseRows,consumptionRows]=await Promise.all([
+  logs.info({report:'dayBook',from,to,canteenId:req.canteenId},'Loading day book totals by date range');
+  const [saleRows,expenseRows,gasRows,purchaseRows,consumptionRows]=await Promise.all([
     db.$queryRaw`SELECT to_char(s."saleDate",'YYYY-MM-DD') AS date,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='CASH'),0) AS cash,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='BILL_TO_COMPANY'),0) AS "billToCompany",
@@ -105,19 +110,30 @@ async function dayBookImpl(req,res){
       jsonb_agg(jsonb_build_object('category',e.category,'amount',e.amount,'paymentMode',e."paymentMode",'reference',e.reference,'notes',e.notes) ORDER BY e."createdAt") AS expenses
       FROM "ManualExpense" e WHERE e.status='ACTIVE' AND e."canteenId"=${req.canteenId}::uuid AND e."expenseDate" BETWEEN ${from} AND ${to}
       GROUP BY e."expenseDate" ORDER BY e."expenseDate"`,
+    db.$queryRaw`SELECT to_char(g."movementDate",'YYYY-MM-DD') AS date,
+      COALESCE(sum(g.amount),0) AS "gasExpense"
+      FROM "GasMovement" g WHERE g."canteenId"=${req.canteenId}::uuid AND g.direction='INWARD' AND g."movementDate" BETWEEN ${from} AND ${to}
+      GROUP BY g."movementDate" ORDER BY g."movementDate"`,
+    db.$queryRaw`SELECT to_char(p."purchaseDate",'YYYY-MM-DD') AS date,
+      COALESCE(sum(p.total),0) AS "purchaseValue",
+      COALESCE(sum(p."balanceDue"),0) AS "unpaidPurchases"
+      FROM "Purchase" p WHERE p."canteenId"=${req.canteenId}::uuid AND p.status<>'CANCELLED' AND p."purchaseDate" BETWEEN ${from} AND ${to}
+      GROUP BY p."purchaseDate" ORDER BY p."purchaseDate"`,
     db.$queryRaw`SELECT to_char(c."consumptionDate",'YYYY-MM-DD') AS date,
       COALESCE(sum((c."aQty"+c."bQty"+c."cQty")*c.rate),0) AS "consumptionCost"
       FROM "DailyConsumption" c WHERE c."canteenId"=${req.canteenId}::uuid AND c.status='ACTIVE' AND c."consumptionDate" BETWEEN ${from} AND ${to}
       GROUP BY c."consumptionDate" ORDER BY c."consumptionDate"`
   ]);
   const byDate=new Map();
-  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
+  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
   for(const x of saleRows)Object.assign(row(x.date),{cash:Number(x.cash),billToCompany:Number(x.billToCompany),stc:Number(x.stc),sales:Number(x.sales)});
   for(const x of expenseRows)Object.assign(row(x.date),{manualExpenses:Number(x.manualExpenses),expenses:x.expenses||[]});
+  for(const x of gasRows)row(x.date).gasExpense=Number(x.gasExpense);
+  for(const x of purchaseRows)Object.assign(row(x.date),{purchaseValue:Number(x.purchaseValue),unpaidPurchases:Number(x.unpaidPurchases)});
   for(const x of consumptionRows)row(x.date).consumptionCost=Number(x.consumptionCost);
-  const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x,netCashPosition:x.sales-Math.round(x.manualExpenses*100)}));
-  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,billToCompany:s.billToCompany+x.billToCompany,stc:s.stc+x.stc,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,consumptionCost:0,netCashPosition:0});
-  res.json({success:true,data:{from,to,rows,summary,accountingNote:'Net cash position uses consolidated sales minus manual expenses only. Consumption cost is shown separately and is not added to manual expenses.'}});
+  const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x,netCashPosition:x.sales-Math.round((x.manualExpenses+x.gasExpense)*100)}));
+  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,billToCompany:s.billToCompany+x.billToCompany,stc:s.stc+x.stc,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,gasExpense:s.gasExpense+x.gasExpense,purchaseValue:s.purchaseValue+x.purchaseValue,unpaidPurchases:s.unpaidPurchases+x.unpaidPurchases,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,billToCompany:0,stc:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,netCashPosition:0});
+  res.json({success:true,data:{from,to,rows,summary,accountingNote:'Net cash position uses consolidated sales minus manual expenses and gas expenses. Consumption cost and unpaid purchase due are shown separately.'}});
 }
 
 
@@ -151,9 +167,10 @@ async function operationalImpl(req,res){
   ]);
   const n=v=>Number(v||0); const mapNums=(rows,keys)=>rows.map(r=>{const x={...r};for(const k of keys)if(x[k]!=null)x[k]=n(x[k]);return x});
   const saleRows=mapNums(sales,['amount','quantity','rate']);
-  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),stcSales:saleRows.filter(x=>x.channel==='STC').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:purchases.filter(x=>x.status!=='CANCELLED').reduce((a,x)=>a+n(x.total),0),stockValue:n(stockValueRows[0]?.stockValue)};
-  summary.netPosition=summary.sales-Math.round(summary.manualExpenses*100);
-  res.json({success:true,data:{from,to,scope:all?'ALL_CANTEENS':'SELECTED_CANTEEN',summary,closing:mapNums(closing,['opening','received','consumed','adjustment','closing']),stockMovements:mapNums(movements,['quantity']),purchases:mapNums(purchases,['subtotal','tax','otherCharges','discount','total','amountPaid','balanceDue']),supplierPurchases:mapNums(suppliers,['purchases','total','balanceDue']),gas:mapNums(gas,['quantity','rate','amount']),consumption:mapNums(consumption,['rate','aQty','bQty','cQty','aAmount','bAmount','cAmount','totalQty','totalAmount']),sales:saleRows,expenses:mapNums(expenses,['amount']),adjustments:mapNums(adjustments,['quantity']),accountingNote:'Manual expenses drive the Day Book expense total. Consumption cost is reported separately and is not double-counted as a manual expense.'}});
+  const activePurchases=purchases.filter(x=>x.status!=='CANCELLED');
+  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),stcSales:saleRows.filter(x=>x.channel==='STC').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),gasExpense:gas.filter(x=>x.direction==='INWARD').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:activePurchases.reduce((a,x)=>a+n(x.total),0),unpaidPurchases:activePurchases.reduce((a,x)=>a+n(x.balanceDue),0),stockValue:n(stockValueRows[0]?.stockValue)};
+  summary.netPosition=summary.sales-Math.round((summary.manualExpenses+summary.gasExpense+summary.consumptionCost)*100);
+  res.json({success:true,data:{from,to,scope:all?'ALL_CANTEENS':'SELECTED_CANTEEN',summary,closing:mapNums(closing,['opening','received','consumed','adjustment','closing']),stockMovements:mapNums(movements,['quantity']),purchases:mapNums(purchases,['subtotal','tax','otherCharges','discount','total','amountPaid','balanceDue']),supplierPurchases:mapNums(suppliers,['purchases','total','balanceDue']),gas:mapNums(gas,['quantity','rate','amount']),consumption:mapNums(consumption,['rate','aQty','bQty','cQty','aAmount','bAmount','cAmount','totalQty','totalAmount']),sales:saleRows,expenses:mapNums(expenses,['amount']),adjustments:mapNums(adjustments,['quantity']),accountingNote:'Manual and gas expenses are included in Day Book net position. Consumption cost and unpaid purchases are reported separately.'}});
 }
 
 export async function exportWorkbook(req,res){
