@@ -8,7 +8,10 @@ import * as controller from '../controllers/authController.js';
 
 const router = Router();
 
-const email = body('email').isEmail().normalizeEmail();
+// Preserve the local part exactly (apart from case). express-validator's
+// normalizeEmail() removes dots from Gmail addresses by default, which makes
+// the validated value differ from the email stored for the user.
+const email = body('email').trim().isEmail().toLowerCase();
 const password = body('password').isString().isLength({ min: 8, max: 128 });
 const name = body('name').isString().trim().isLength({ min: 2, max: 80 });
 

@@ -103,10 +103,21 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-  const email = req.body.email.toLowerCase();
+  const email = String(req.body.email).trim().toLowerCase();
   const user = await db.user.findUnique({ where: { email } });
 
-  if (!user || user.status !== 'ACTIVE' || !(await bcrypt.compare(req.body.password, user.passwordHash))) {
+  if (!user) {
+    logs.error({ emailDomain: email.split('@')[1] || 'unknown', reason: 'user_not_found' }, 'Login rejected');
+    throw new ApiError(401, 'Invalid email or password');
+  }
+
+  if (user.status !== 'ACTIVE') {
+    logs.error({ userId: user.id, reason: 'user_inactive' }, 'Login rejected');
+    throw new ApiError(401, 'Invalid email or password');
+  }
+
+  if (!(await bcrypt.compare(req.body.password, user.passwordHash))) {
+    logs.error({ userId: user.id, reason: 'password_mismatch' }, 'Login rejected');
     throw new ApiError(401, 'Invalid email or password');
   }
 
