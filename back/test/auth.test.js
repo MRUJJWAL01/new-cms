@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import app from '../src/app.js';
 import { db, connectDB, disconnectDB } from '../src/config/db.js';
 
-const email = 'auth-test@canteen.local';
+const email = 'auth.login.test@gmail.com';
 const password = 'Password@123';
 
 function refreshCookieFrom(response) {

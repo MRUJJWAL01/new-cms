@@ -1,6 +1,7 @@
 import { db } from '../config/db.js';
 import { ApiError } from '../utils/apiError.js';
 import { legacy } from '../db/serialize.js';
+import logs from '../config/logger.js';
 
 const include = { category: { select: { id: true, name: true, status: true } } };
 const out = (x) => legacy(x, { category: 'category' });
@@ -11,6 +12,7 @@ async function requireActiveCategory(id) {
 }
 
 export async function list(req, res) {
+  logs.info({ status: req.query.status || 'ALL' }, 'Loading food menu items');
   const q = String(req.query.q || '').trim();
   const where = {
     ...(q && { OR: [{ name: { contains: q, mode: 'insensitive' } }, { description: { contains: q, mode: 'insensitive' } }] }),
@@ -18,6 +20,7 @@ export async function list(req, res) {
     ...(req.query.status && { status: req.query.status })
   };
   const foods = await db.food.findMany({ where, include, orderBy: { createdAt: 'desc' } });
+  logs.info({ count: foods.length }, 'Food menu items loaded');
   res.json({ success: true, data: { foods: foods.map(out) } });
 }
 
@@ -41,6 +44,7 @@ export async function update(req, res) {
     const food = await db.food.update({ where: { id: req.params.id }, data: { ...data, ...(category && { categoryId: category }) }, include });
     res.json({ success: true, message: 'Food updated', data: { food: out(food) } });
   } catch (error) {
+    logs.error({ code: error.code, foodId: req.params.id }, 'Food menu item update failed');
     if (error.code === 'P2025') throw new ApiError(404, 'Food not found');
     throw error;
   }
@@ -50,12 +54,14 @@ export async function remove(req, res) {
   const food = await db.food.findUnique({ where: { id: req.params.id }, select: { id: true } });
   if (!food) throw new ApiError(404, 'Food not found');
 
-  const [orderRefs, invoiceRefs, ledgerRefs] = await Promise.all([
+  const [orderRefs, invoiceRefs, ledgerRefs, dailySaleRefs] = await Promise.all([
     db.orderItem.count({ where: { foodId: food.id } }),
     db.invoiceItem.count({ where: { foodId: food.id } }),
-    db.stockLedger.count({ where: { foodId: food.id } })
+    db.stockLedger.count({ where: { foodId: food.id } }),
+    db.dailySaleEntry.count({ where: { foodId: food.id } })
   ]);
-  if (orderRefs || invoiceRefs || ledgerRefs) {
+  if (orderRefs || invoiceRefs || ledgerRefs || dailySaleRefs) {
+    logs.info({ foodId: food.id, dailySaleRefs }, 'Deactivating referenced food menu item');
     const updated = await db.food.update({ where: { id: food.id }, data: { status: 'INACTIVE' }, include });
     return res.json({ success: true, message: 'Food deactivated because historical records reference it', data: { food: out(updated) } });
   }
@@ -66,5 +72,6 @@ export async function remove(req, res) {
     await tx.inventory.deleteMany({ where: { foodId: food.id } });
     await tx.food.delete({ where: { id: food.id } });
   });
+  logs.info({ foodId: food.id }, 'Food menu item deleted');
   res.json({ success: true, message: 'Food deleted' });
 }

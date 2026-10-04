@@ -456,6 +456,15 @@
       "to": "foodId",
       "reverse": true
     },
+    "dailySaleEntries": {
+      "type": "DailySaleEntry",
+      "list": true,
+      "column": "dailySaleEntries",
+      "relation": true,
+      "from": "id",
+      "to": "foodId",
+      "reverse": true
+    },
     "createdAt": {
       "type": "DateTime",
       "list": false,
@@ -2851,6 +2860,16 @@
       "list": false,
       "column": "dailySaleId"
     },
+    "foodId": {
+      "type": "String",
+      "list": false,
+      "column": "foodId"
+    },
+    "itemName": {
+      "type": "String",
+      "list": false,
+      "column": "itemName"
+    },
     "channel": {
       "type": "String",
       "list": false,
@@ -2898,6 +2917,14 @@
       "relation": true,
       "to": "id",
       "from": "dailySaleId"
+    },
+    "food": {
+      "type": "Food",
+      "list": false,
+      "column": "food",
+      "relation": true,
+      "to": "id",
+      "from": "foodId"
     },
     "canteenId": {
       "type": "String",

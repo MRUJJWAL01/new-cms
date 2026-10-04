@@ -57,14 +57,14 @@ export async function writeDailySalesExpense(output,{canteenId,from,to,days}){
  try{
   const [name,sales,expenses]=await Promise.all([
    canteenName(canteenId),
-   db.$queryRawSql('SELECT to_char(s."saleDate",\'YYYY-MM-DD\') date,e.category,e.channel,e.amount,e.quantity,e.rate FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=$3::uuid AND s."saleDate" BETWEEN $1::date AND $2::date ORDER BY s."saleDate",e.position,e."createdAt",e.id',[from,to,canteenId]),
+   db.$queryRawSql('SELECT to_char(s."saleDate",\'YYYY-MM-DD\') date,e.category,e."itemName",e.channel,e.amount,e.quantity,e.rate FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=$3::uuid AND s."saleDate" BETWEEN $1::date AND $2::date ORDER BY s."saleDate",e.position,e."createdAt",e.id',[from,to,canteenId]),
    db.$queryRawSql('SELECT to_char("expenseDate",\'YYYY-MM-DD\') date,category,amount FROM "ManualExpense" WHERE "canteenId"=$3::uuid AND status=\'ACTIVE\' AND "expenseDate" BETWEEN $1::date AND $2::date',[from,to,canteenId])
   ]);
   const workbook=new ExcelJS.stream.xlsx.WorkbookWriter({stream:output,useStyles:true,useSharedStrings:false});
   const sheet=workbook.addWorksheet('Daily Sales & Expense');
   configureSheet(sheet);
-  const categories=[...new Set(['Breakfast','Lunch','Snacks','Dinner','Night','Extra Food',...sales.map(row=>row.category)])];
-  const modes=[['CASH','Cash'],['BILL_TO_COMPANY','BTC'],['STC','STC (Monthly Payment)']];
+  const categories=[...new Set(['Breakfast','Lunch','Snacks','Dinner','Extra Food','Other',...sales.map(row=>row.category)])];
+  const modes=[['CASH','Cash'],['BILL_TO_COMPANY','BTC'],['STC','STC (Monthly Payment)'],['OTHER','Other']];
   const expenseCategories=['GROCERY','VEG.','GAS','FUEL','Other'];
   const headers=['Date',...modes.flatMap(([,label])=>[...categories.map(category=>label+' - '+category),label+' Total']),'Total Sales',...expenseCategories.map(category=>'Expense - '+category),'Manual Expenses','Net Position'];
   styleTitle(sheet,'DAILY SALE & EXPENSE REPORT',name,from,to,headers.length);
@@ -83,9 +83,9 @@ export async function writeDailySalesExpense(output,{canteenId,from,to,days}){
   sheet.addRow(['Grand Total',...grand]).eachCell((cell,index)=>{cell.font={bold:true};if(index>1)cell.numFmt='#,##0.00'});
   for(let column=1;column<=headers.length;column++)sheet.getColumn(column).width=20;
   const detail=workbook.addWorksheet('Sales Details');
-  detail.columns=[{header:'Date',key:'date',width:15},{header:'Category',key:'category',width:20},{header:'Rate (INR)',key:'rate',width:18},{header:'Qty',key:'quantity',width:14},{header:'Amount (INR)',key:'amount',width:18},{header:'Payment Mode',key:'mode',width:25}];
+  detail.columns=[{header:'Date',key:'date',width:15},{header:'Food Item',key:'itemName',width:24},{header:'Category',key:'category',width:20},{header:'Rate (INR)',key:'rate',width:18},{header:'Qty',key:'quantity',width:14},{header:'Amount (INR)',key:'amount',width:18},{header:'Payment Mode',key:'mode',width:25}];
   styleHeader(detail.getRow(1));
-  for(const row of sales)detail.addRow({date:dateLabel(row.date),category:row.category,rate:row.rate==null?null:n(row.rate)/100,quantity:row.quantity==null?null:n(row.quantity),amount:n(row.amount)/100,mode:modes.find(([mode])=>mode===row.channel)?.[1]||row.channel});
+  for(const row of sales)detail.addRow({date:dateLabel(row.date),itemName:row.itemName||row.category,category:row.category,rate:row.rate==null?null:n(row.rate)/100,quantity:row.quantity==null?null:n(row.quantity),amount:n(row.amount)/100,mode:modes.find(([mode])=>mode===row.channel)?.[1]||row.channel});
   detail.getColumn('rate').numFmt='#,##0.00';detail.getColumn('amount').numFmt='#,##0.00';detail.getColumn('quantity').numFmt='#,##0.###';
   await finishWorkbook(workbook);
   logs.info({rows:sales.length},'Daily sales workbook completed');
