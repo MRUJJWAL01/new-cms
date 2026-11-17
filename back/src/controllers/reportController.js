@@ -23,7 +23,7 @@ async function dashboardImpl(req,res){
  logs.info({report:'dashboard',date:today,canteenId:req.canteenId},'Loading dashboard totals by date');
  const [canteen,sales,expenses,purchases,gasExpense,consumption,stock,contract,activity]=await Promise.all([
   db.canteen.findFirst({where:{id:req.canteenId}}),
-  db.$queryRaw`SELECT COALESCE(sum(e.amount),0) revenue,COALESCE(sum(e.amount) FILTER(WHERE e.channel='CASH'),0) cash,COALESCE(sum(e.amount) FILTER(WHERE e.channel='BILL_TO_COMPANY'),0) "billToCompany",COALESCE(sum(e.amount) FILTER(WHERE e.channel='STC'),0) stc,COALESCE(sum(e.amount) FILTER(WHERE e.channel='OTHER'),0) other FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate"=${today}::date`,
+  db.$queryRaw`SELECT COALESCE(sum(e.amount),0) revenue,COALESCE(sum(e.amount) FILTER(WHERE e.channel='CASH'),0) cash,COALESCE(sum(e.amount) FILTER(WHERE e.channel='UPI'),0) upi,COALESCE(sum(e.amount) FILTER(WHERE e.channel='BILL_TO_COMPANY'),0) "billToCompany",COALESCE(sum(e.amount) FILTER(WHERE e.channel='STC'),0) stc,COALESCE(sum(e.amount) FILTER(WHERE e.channel='OTHER'),0) other FROM "DailySale" s JOIN "DailySaleEntry" e ON e."dailySaleId"=s.id WHERE s."canteenId"=${req.canteenId}::uuid AND s."saleDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(amount),0) total FROM "ManualExpense" WHERE "canteenId"=${req.canteenId}::uuid AND status='ACTIVE' AND "expenseDate"=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(total),0) total,COALESCE(sum("balanceDue"),0) "balanceDue" FROM "Purchase" WHERE "canteenId"=${req.canteenId}::uuid AND status<>'CANCELLED' AND "purchaseDate"::date=${today}::date`,
   db.$queryRaw`SELECT COALESCE(sum(amount),0) total FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid AND direction='INWARD' AND "movementDate"=${today}::date`,
@@ -33,7 +33,7 @@ async function dashboardImpl(req,res){
   db.$queryRaw`SELECT a."entityType",a.action,a.reason,a."createdAt",u.name "createdByName" FROM "OperationalAuditLog" a LEFT JOIN "User" u ON u.id=a."createdById" WHERE a."canteenId"=${req.canteenId}::uuid ORDER BY a."createdAt" DESC LIMIT 8`
  ]);
  const x=sales[0]||{},st=stock[0]||{};
- res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,billToCompanySales:x.billToCompany||0,stcSales:x.stc||0,otherSales:x.other||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayUnpaidPurchases:purchases[0]?.balanceDue||0,todayGasExpense:gasExpense[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
+ res.json({success:true,data:serialize({today,canteen:{id:canteen?.id,name:canteen?.name,siteName:canteen?.siteName},summary:{todaySales:x.revenue||0,cashSales:x.cash||0,upiSales:x.upi||0,billToCompanySales:x.billToCompany||0,stcSales:x.stc||0,otherSales:x.other||0,todayExpenses:expenses[0]?.total||0,todayPurchases:purchases[0]?.total||0,todayUnpaidPurchases:purchases[0]?.balanceDue||0,todayGasExpense:gasExpense[0]?.total||0,todayConsumptionCost:consumption[0]?.total||0,currentStockItems:st.itemCount||0,lowStock:st.lowStock||0,stockValue:st.stockValue||0},contract:contract[0]||null,recentActivity:activity})});
 }
 
 async function salesImpl(req,res){
@@ -41,6 +41,7 @@ async function salesImpl(req,res){
   const rows=await db.$queryRaw`
     SELECT to_char(s."saleDate",'YYYY-MM-DD') AS date,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='CASH'),0) AS cash,
+      COALESCE(sum(e.amount) FILTER (WHERE e.channel='UPI'),0) AS upi,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='BILL_TO_COMPANY'),0) AS "billToCompany",
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='STC'),0) AS stc,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='OTHER'),0) AS other,
@@ -100,6 +101,7 @@ async function dayBookImpl(req,res){
   const [saleRows,expenseRows,gasRows,purchaseRows,consumptionRows]=await Promise.all([
     db.$queryRaw`SELECT to_char(s."saleDate",'YYYY-MM-DD') AS date,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='CASH'),0) AS cash,
+      COALESCE(sum(e.amount) FILTER (WHERE e.channel='UPI'),0) AS upi,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='BILL_TO_COMPANY'),0) AS "billToCompany",
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='STC'),0) AS stc,
       COALESCE(sum(e.amount) FILTER (WHERE e.channel='OTHER'),0) AS other,
@@ -127,14 +129,14 @@ async function dayBookImpl(req,res){
       GROUP BY c."consumptionDate" ORDER BY c."consumptionDate"`
   ]);
   const byDate=new Map();
-  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,billToCompany:0,stc:0,other:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
-  for(const x of saleRows)Object.assign(row(x.date),{cash:Number(x.cash),billToCompany:Number(x.billToCompany),stc:Number(x.stc),other:Number(x.other),sales:Number(x.sales)});
+  const row=d=>{if(!byDate.has(d))byDate.set(d,{date:d,cash:0,upi:0,billToCompany:0,stc:0,other:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,expenses:[]});return byDate.get(d)};
+  for(const x of saleRows)Object.assign(row(x.date),{cash:Number(x.cash),upi:Number(x.upi),billToCompany:Number(x.billToCompany),stc:Number(x.stc),other:Number(x.other),sales:Number(x.sales)});
   for(const x of expenseRows)Object.assign(row(x.date),{manualExpenses:Number(x.manualExpenses),expenses:x.expenses||[]});
   for(const x of gasRows)row(x.date).gasExpense=Number(x.gasExpense);
   for(const x of purchaseRows)Object.assign(row(x.date),{purchaseValue:Number(x.purchaseValue),unpaidPurchases:Number(x.unpaidPurchases)});
   for(const x of consumptionRows)row(x.date).consumptionCost=Number(x.consumptionCost);
   const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({...x,netCashPosition:x.sales-Math.round((x.manualExpenses+x.gasExpense)*100)}));
-  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,billToCompany:s.billToCompany+x.billToCompany,stc:s.stc+x.stc,other:s.other+x.other,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,gasExpense:s.gasExpense+x.gasExpense,purchaseValue:s.purchaseValue+x.purchaseValue,unpaidPurchases:s.unpaidPurchases+x.unpaidPurchases,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,billToCompany:0,stc:0,other:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,netCashPosition:0});
+  const summary=rows.reduce((s,x)=>({cash:s.cash+x.cash,upi:s.upi+x.upi,billToCompany:s.billToCompany+x.billToCompany,stc:s.stc+x.stc,other:s.other+x.other,sales:s.sales+x.sales,manualExpenses:s.manualExpenses+x.manualExpenses,gasExpense:s.gasExpense+x.gasExpense,purchaseValue:s.purchaseValue+x.purchaseValue,unpaidPurchases:s.unpaidPurchases+x.unpaidPurchases,consumptionCost:s.consumptionCost+x.consumptionCost,netCashPosition:s.netCashPosition+x.netCashPosition}),{cash:0,upi:0,billToCompany:0,stc:0,other:0,sales:0,manualExpenses:0,gasExpense:0,purchaseValue:0,unpaidPurchases:0,consumptionCost:0,netCashPosition:0});
   res.json({success:true,data:{from,to,rows,summary,accountingNote:'Net cash position uses consolidated sales minus manual expenses and gas expenses. Consumption cost and unpaid purchase due are shown separately.'}});
 }
 
@@ -170,7 +172,7 @@ async function operationalImpl(req,res){
   const n=v=>Number(v||0); const mapNums=(rows,keys)=>rows.map(r=>{const x={...r};for(const k of keys)if(x[k]!=null)x[k]=n(x[k]);return x});
   const saleRows=mapNums(sales,['amount','quantity','rate']);
   const activePurchases=purchases.filter(x=>x.status!=='CANCELLED');
-  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),stcSales:saleRows.filter(x=>x.channel==='STC').reduce((a,x)=>a+x.amount,0),otherSales:saleRows.filter(x=>x.channel==='OTHER').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),gasExpense:gas.filter(x=>x.direction==='INWARD').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:activePurchases.reduce((a,x)=>a+n(x.total),0),unpaidPurchases:activePurchases.reduce((a,x)=>a+n(x.balanceDue),0),stockValue:n(stockValueRows[0]?.stockValue)};
+  const summary={sales:saleRows.reduce((a,x)=>a+x.amount,0),cashSales:saleRows.filter(x=>x.channel==='CASH').reduce((a,x)=>a+x.amount,0),upiSales:saleRows.filter(x=>x.channel==='UPI').reduce((a,x)=>a+x.amount,0),billToCompany:saleRows.filter(x=>x.channel==='BILL_TO_COMPANY').reduce((a,x)=>a+x.amount,0),stcSales:saleRows.filter(x=>x.channel==='STC').reduce((a,x)=>a+x.amount,0),otherSales:saleRows.filter(x=>x.channel==='OTHER').reduce((a,x)=>a+x.amount,0),manualExpenses:expenses.filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+n(x.amount),0),gasExpense:gas.filter(x=>x.direction==='INWARD').reduce((a,x)=>a+n(x.amount),0),consumptionCost:consumption.reduce((a,x)=>a+n(x.totalAmount),0),purchases:activePurchases.reduce((a,x)=>a+n(x.total),0),unpaidPurchases:activePurchases.reduce((a,x)=>a+n(x.balanceDue),0),stockValue:n(stockValueRows[0]?.stockValue)};
   summary.netPosition=summary.sales-Math.round((summary.manualExpenses+summary.gasExpense+summary.consumptionCost)*100);
   res.json({success:true,data:{from,to,scope:all?'ALL_CANTEENS':'SELECTED_CANTEEN',summary,closing:mapNums(closing,['opening','received','consumed','adjustment','closing']),stockMovements:mapNums(movements,['quantity']),purchases:mapNums(purchases,['subtotal','tax','otherCharges','discount','total','amountPaid','balanceDue']),supplierPurchases:mapNums(suppliers,['purchases','total','balanceDue']),gas:mapNums(gas,['quantity','rate','amount']),consumption:mapNums(consumption,['rate','aQty','bQty','cQty','aAmount','bAmount','cAmount','totalQty','totalAmount']),sales:saleRows,expenses:mapNums(expenses,['amount']),adjustments:mapNums(adjustments,['quantity']),accountingNote:'Manual and gas expenses are included in Day Book net position. Consumption cost and unpaid purchases are reported separately.'}});
 }

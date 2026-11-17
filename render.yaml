@@ -5,7 +5,7 @@ services:
     plan: free
     rootDir: back
     buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    startCommand: npm run db:migrate && npm start
     healthCheckPath: /ready
     envVars:
       - key: NODE_VERSION

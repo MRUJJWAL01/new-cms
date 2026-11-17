@@ -30,7 +30,7 @@ const rules=[
  body('categories.*.couponQuantity').optional({nullable:true,checkFalsy:true}).isFloat({min:0}).withMessage('Coupon quantity must be zero or greater'),
  body('entries').optional().isArray({min:1}).withMessage('entries must contain at least one row'),
  body('entries.*.foodId').optional({nullable:true,checkFalsy:true}).isUUID().withMessage('Food menu item id must be valid'),
- body('entries.*.channel').optional().isIn(['CASH','BILL_TO_COMPANY','STC','OTHER']).withMessage('Channel must be CASH, BILL_TO_COMPANY, STC or OTHER'),
+ body('entries.*.channel').optional().isIn(['CASH','UPI','BILL_TO_COMPANY','STC','OTHER']).withMessage('Channel must be CASH, UPI, BILL_TO_COMPANY, STC or OTHER'),
  body('entries.*.category').optional().isString().trim().isLength({min:1,max:80}).withMessage('Entry category is required'),
  body('entries.*.amount').optional().isFloat({min:0}).withMessage('Entry amount must be zero or greater'),
  body('entries.*.quantity').optional({nullable:true,checkFalsy:true}).isFloat({min:0}).withMessage('Entry quantity must be zero or greater'),

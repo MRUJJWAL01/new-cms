@@ -17,7 +17,7 @@ const cleanEntries=async(body,options={})=>{
 const withTotals=sale=>{
  const x=serialize(sale),entries=x.entries||[];
  const names=[...new Set([...SALES_CATEGORIES,...entries.map(e=>e.category)])];
- const categories=names.map(category=>{const rows=entries.filter(e=>e.category===category),t=salesTotals(rows),company=rows.filter(e=>e.channel==='BILL_TO_COMPANY');return {category,cashAmount:t.cash,billToCompanyAmount:t.billToCompany,stcAmount:t.stc,otherAmount:t.other,couponRate:company.length===1?company[0].rate:null,couponQuantity:company.length===1?company[0].quantity:null,total:t.total,rows}});
+ const categories=names.map(category=>{const rows=entries.filter(e=>e.category===category),t=salesTotals(rows),company=rows.filter(e=>e.channel==='BILL_TO_COMPANY');return {category,cashAmount:t.cash,upiAmount:t.upi,billToCompanyAmount:t.billToCompany,stcAmount:t.stc,otherAmount:t.other,couponRate:company.length===1?company[0].rate:null,couponQuantity:company.length===1?company[0].quantity:null,total:t.total,rows}});
  return {...x,categories,totals:salesTotals(entries),moneyUnit:'PAISA'};
 };
 async function listImpl(req,res){const where={};if(req.query.from)where.saleDate={...(where.saleDate||{}),gte:cleanDate(req.query.from)};if(req.query.to)where.saleDate={...(where.saleDate||{}),lte:cleanDate(req.query.to)};const sales=await db.dailySale.findMany({where,include,orderBy:{saleDate:'desc'}});res.json({success:true,data:{sales:sales.map(withTotals)}})}

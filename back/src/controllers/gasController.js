@@ -1,12 +1,27 @@
 import {db} from '../config/db.js';
 import {ApiError} from '../utils/apiError.js';
+import logs from '../config/logger.js';
 const validDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
 const num=v=>Number(v||0);
 export async function list(req,res){
+  const page=Number(req.query.page||1),pageSize=Number(req.query.pageSize||10);
+  if(!Number.isInteger(page)||page<1||!Number.isInteger(pageSize)||![10,25,50].includes(pageSize)){logs.error({canteenId:req.canteenId,page:req.query.page,pageSize:req.query.pageSize},'Invalid gas movement pagination');throw new ApiError(400,'Page must be positive and pageSize must be 10, 25 or 50')}
   const date=validDate(req.query.date)?req.query.date:null;
   const from=validDate(req.query.from)?req.query.from:null, to=validDate(req.query.to)?req.query.to:null;
-  const rows=await db.$queryRaw`SELECT g.*,u.name AS "createdByName" FROM "GasMovement" g LEFT JOIN "User" u ON u.id=g."createdById" WHERE g."canteenId"=${req.canteenId}::uuid AND (${date}::date IS NULL OR g."movementDate"=${date}::date) AND (${from}::date IS NULL OR g."movementDate">=${from}::date) AND (${to}::date IS NULL OR g."movementDate"<=${to}::date) ORDER BY g."movementDate" DESC,g."createdAt" DESC LIMIT 500`;
-  res.json({success:true,data:{movements:rows.map(x=>({...x,quantity:num(x.quantity),rate:num(x.rate),amount:num(x.amount)}))}});
+  const offset=(page-1)*pageSize;
+  logs.info({canteenId:req.canteenId,page,pageSize,date,from,to},'Loading paginated gas movements');
+  try{
+    const [rows,countRows]=await Promise.all([
+      db.$queryRaw`SELECT g.*,u.name AS "createdByName" FROM "GasMovement" g LEFT JOIN "User" u ON u.id=g."createdById" WHERE g."canteenId"=${req.canteenId}::uuid AND (${date}::date IS NULL OR g."movementDate"=${date}::date) AND (${from}::date IS NULL OR g."movementDate">=${from}::date) AND (${to}::date IS NULL OR g."movementDate"<=${to}::date) ORDER BY g."movementDate" DESC,g."createdAt" DESC LIMIT ${pageSize} OFFSET ${offset}`,
+      db.$queryRaw`SELECT count(*)::int AS total FROM "GasMovement" g WHERE g."canteenId"=${req.canteenId}::uuid AND (${date}::date IS NULL OR g."movementDate"=${date}::date) AND (${from}::date IS NULL OR g."movementDate">=${from}::date) AND (${to}::date IS NULL OR g."movementDate"<=${to}::date)`
+    ]);
+    const total=num(countRows[0]?.total),totalPages=Math.max(1,Math.ceil(total/pageSize));
+    logs.info({canteenId:req.canteenId,page,pageSize,total},'Paginated gas movements loaded');
+    res.json({success:true,data:{movements:rows.map(x=>({...x,quantity:num(x.quantity),rate:num(x.rate),amount:num(x.amount)})),pagination:{page,pageSize,total,totalPages}}});
+  }catch(error){
+    logs.error({canteenId:req.canteenId,page,pageSize,code:error.code,message:error.message},'Loading paginated gas movements failed');
+    throw error;
+  }
 }
 export async function daily(req,res){
   const date=validDate(req.query.date)?req.query.date:new Date().toISOString().slice(0,10);

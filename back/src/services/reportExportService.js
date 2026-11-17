@@ -64,7 +64,7 @@ export async function writeDailySalesExpense(output,{canteenId,from,to,days}){
   const sheet=workbook.addWorksheet('Daily Sales & Expense');
   configureSheet(sheet);
   const categories=[...new Set(['Breakfast','Lunch','Snacks','Dinner','Extra Food','Other',...sales.map(row=>row.category)])];
-  const modes=[['CASH','Cash'],['BILL_TO_COMPANY','BTC'],['STC','STC (Monthly Payment)'],['OTHER','Other']];
+  const modes=[['CASH','Cash'],['UPI','UPI'],['BILL_TO_COMPANY','BTC'],['STC','STC (Monthly Payment)'],['OTHER','Other']];
   const expenseCategories=['GROCERY','VEG.','GAS','FUEL','Other'];
   const headers=['Date',...modes.flatMap(([,label])=>[...categories.map(category=>label+' - '+category),label+' Total']),'Total Sales',...expenseCategories.map(category=>'Expense - '+category),'Manual Expenses','Net Position'];
   styleTitle(sheet,'DAILY SALE & EXPENSE REPORT',name,from,to,headers.length);

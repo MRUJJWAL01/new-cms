@@ -3,7 +3,7 @@ import { ApiError } from '../utils/apiError.js';
 import logs from '../config/logger.js';
 
 export const SALES_CATEGORIES=['Breakfast','Lunch','Snacks','Dinner','Extra Food','Other'];
-const modes=new Set(['CASH','BILL_TO_COMPANY','STC','OTHER']);
+const modes=new Set(['CASH','UPI','BILL_TO_COMPANY','STC','OTHER']);
 const MAX_MONEY=99999999999999;
 function numeric(value,label,{optional=false,integer=false}={}){
   if(value===null||value===undefined||value===''){if(optional)return null;throw new ApiError(400,`${label} is required`)}
@@ -66,7 +66,7 @@ export function normalizeSales(body,foodMap=new Map(),{foodRequiredCategory=null
   }
 }
 export function salesTotals(entries){
-  const totals={cash:0,billToCompany:0,stc:0,other:0,total:0};
-  for(const row of entries){const amount=Number(row.amount||0);const key=row.channel==='CASH'?'cash':row.channel==='STC'?'stc':row.channel==='OTHER'?'other':'billToCompany';totals[key]+=amount;totals.total+=amount}
+  const totals={cash:0,upi:0,billToCompany:0,stc:0,other:0,total:0};
+  for(const row of entries){const amount=Number(row.amount||0);const key=row.channel==='CASH'?'cash':row.channel==='UPI'?'upi':row.channel==='STC'?'stc':row.channel==='OTHER'?'other':'billToCompany';totals[key]+=amount;totals.total+=amount}
   return totals;
 }
