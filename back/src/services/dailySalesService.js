@@ -18,7 +18,7 @@ const menuPriceInPaisa=(food,label)=>{
   if(!price.isFinite()||price.isNegative()||!price.isInteger()||price.greaterThan(MAX_MONEY))throw new ApiError(409,`${label}: configured menu price is invalid`);
   return price.toNumber();
 };
-export function normalizeSales(body,foodMap=new Map(),{foodRequiredCategory=null}={}){
+export function normalizeSales(body,foodMap=new Map()){
   try{
     if(body.moneyUnit!=='PAISA')throw new ApiError(409,'Refresh the application: daily-sales amounts and rates must be sent in paisa');
     let rows=body.entries;
@@ -34,7 +34,6 @@ export function normalizeSales(body,foodMap=new Map(),{foodRequiredCategory=null
     if(!Array.isArray(rows)||!rows.length||rows.length>500)throw new ApiError(400,'Enter between 1 and 500 sales rows');
     const result=rows.map((row,index)=>{
       const label=`Row ${index+1}`,foodId=String(row.foodId||row.food||'').trim()||null,mappedFood=foodId?foodMap.get(foodId):null;
-      if(foodRequiredCategory===row.category&&!foodId)throw new ApiError(400,`${label}: select a food menu item`);
       if(foodId&&!mappedFood)throw new ApiError(400,`${label}: selected food menu item does not exist or is inactive in this canteen`);
       const category=String(row.category||'').trim();
       const itemName=String(mappedFood?.name||row.itemName||category).trim();
