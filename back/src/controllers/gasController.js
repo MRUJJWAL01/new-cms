@@ -6,8 +6,10 @@ const num=v=>Number(v||0);
 export async function list(req,res){
   const page=Number(req.query.page||1),pageSize=Number(req.query.pageSize||10);
   if(!Number.isInteger(page)||page<1||!Number.isInteger(pageSize)||![10,25,50].includes(pageSize)){logs.error({canteenId:req.canteenId,page:req.query.page,pageSize:req.query.pageSize},'Invalid gas movement pagination');throw new ApiError(400,'Page must be positive and pageSize must be 10, 25 or 50')}
+  if((req.query.date&&!validDate(req.query.date))||(req.query.from&&!validDate(req.query.from))||(req.query.to&&!validDate(req.query.to))){logs.error({canteenId:req.canteenId,date:req.query.date,from:req.query.from,to:req.query.to},'Invalid gas movement date filter');throw new ApiError(400,'Date filters must use YYYY-MM-DD format')}
   const date=validDate(req.query.date)?req.query.date:null;
   const from=validDate(req.query.from)?req.query.from:null, to=validDate(req.query.to)?req.query.to:null;
+  if(from&&to&&from>to){logs.error({canteenId:req.canteenId,from,to},'Invalid gas movement date range');throw new ApiError(400,'From date must be on or before To date')}
   const offset=(page-1)*pageSize;
   logs.info({canteenId:req.canteenId,page,pageSize,date,from,to},'Loading paginated gas movements');
   try{
@@ -24,9 +26,20 @@ export async function list(req,res){
   }
 }
 export async function daily(req,res){
-  const date=validDate(req.query.date)?req.query.date:new Date().toISOString().slice(0,10);
-  const rows=await db.$queryRaw`SELECT COALESCE(sum(CASE WHEN "movementDate"<${date}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<${date}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) opening,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='INWARD' THEN quantity ELSE 0 END),0) inward,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='OUTWARD' THEN quantity ELSE 0 END),0) outward,COALESCE(sum(CASE WHEN "movementDate"<=${date}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<=${date}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) closing,COALESCE(sum(CASE WHEN "movementDate"=${date}::date AND direction='INWARD' THEN amount ELSE 0 END),0) "inwardAmount" FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid`;
-  const x=rows[0]||{};res.json({success:true,data:{date,opening:num(x.opening),inward:num(x.inward),outward:num(x.outward),closing:num(x.closing),inwardAmount:num(x.inwardAmount)}});
+  const today=new Date().toISOString().slice(0,10),legacyDate=validDate(req.query.date)?req.query.date:null;
+  if((req.query.date&&!legacyDate)||(req.query.from&&!validDate(req.query.from))||(req.query.to&&!validDate(req.query.to))){logs.error({canteenId:req.canteenId,date:req.query.date,from:req.query.from,to:req.query.to},'Invalid gas summary date filter');throw new ApiError(400,'Date filters must use YYYY-MM-DD format')}
+  const from=legacyDate||(validDate(req.query.from)?req.query.from:today),to=legacyDate||(validDate(req.query.to)?req.query.to:from);
+  if(from>to){logs.error({canteenId:req.canteenId,from,to},'Invalid gas summary date range');throw new ApiError(400,'From date must be on or before To date')}
+  logs.info({canteenId:req.canteenId,from,to},'Loading gas summary for date range');
+  try{
+    const rows=await db.$queryRaw`SELECT COALESCE(sum(CASE WHEN "movementDate"<${from}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<${from}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) opening,COALESCE(sum(CASE WHEN "movementDate">=${from}::date AND "movementDate"<=${to}::date AND direction='INWARD' THEN quantity ELSE 0 END),0) inward,COALESCE(sum(CASE WHEN "movementDate">=${from}::date AND "movementDate"<=${to}::date AND direction='OUTWARD' THEN quantity ELSE 0 END),0) outward,COALESCE(sum(CASE WHEN "movementDate"<=${to}::date AND direction='INWARD' THEN quantity WHEN "movementDate"<=${to}::date AND direction='OUTWARD' THEN -quantity ELSE 0 END),0) closing,COALESCE(sum(CASE WHEN "movementDate">=${from}::date AND "movementDate"<=${to}::date AND direction='INWARD' THEN amount ELSE 0 END),0) "inwardAmount" FROM "GasMovement" WHERE "canteenId"=${req.canteenId}::uuid`;
+    const x=rows[0]||{};
+    logs.info({canteenId:req.canteenId,from,to},'Gas summary for date range loaded');
+    res.json({success:true,data:{date:to,from,to,opening:num(x.opening),inward:num(x.inward),outward:num(x.outward),closing:num(x.closing),inwardAmount:num(x.inwardAmount)}});
+  }catch(error){
+    logs.error({canteenId:req.canteenId,from,to,code:error.code,message:error.message},'Loading gas summary for date range failed');
+    throw error;
+  }
 }
 export async function create(req,res){
   const {date,direction,unit,reference,notes}=req.body, quantity=num(req.body.quantity),rate=num(req.body.rate);
