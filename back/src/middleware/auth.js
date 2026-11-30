@@ -1,6 +1,8 @@
 import { db } from '../config/db.js';
 import { verifyAccessToken } from '../utils/tokens.js';
 import { ApiError } from '../utils/apiError.js';
+import logs from '../config/logger.js';
+import {DEFAULT_ROLE_PERMISSION_KEYS} from '../common/constants/access-control.constants.js';
 
 async function authenticate(req, res, next, allowPasswordChange = false) {
   const header = req.get('authorization');
@@ -31,6 +33,17 @@ export function requireRoles(...roles) {
     if (!req.user || !roles.includes(req.user.role)) {
       return next(new ApiError(403, 'Insufficient role permissions'));
     }
+    return next();
+  };
+}
+
+export function requirePermission(permission) {
+  return (req,res,next) => {
+    const explicit=Array.isArray(req.user?.permissions)?req.user.permissions:[];
+    const defaults=DEFAULT_ROLE_PERMISSION_KEYS[req.user?.role]||[];
+    const allowed=explicit.includes('*')||explicit.includes(permission)||defaults.includes('*')||defaults.includes(permission);
+    if(!allowed){logs.error({userId:req.user?.id,permission},'Permission denied');return next(new ApiError(403,'Insufficient permission'))}
+    logs.info({userId:req.user.id,permission},'Permission granted');
     return next();
   };
 }

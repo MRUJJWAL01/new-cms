@@ -1,0 +1,19 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/vendor-payments/:paymentId"
+method: GET
+headers:
+  - key: X-Canteen-ID
+    value: c4949b30-19aa-8f76-feea-04014ee93f48
+    disabled: false
+    description: "(Required) "
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: paymentId
+    value: c4949b30-19aa-8f76-feea-04014ee93f48
+    disabled: false
+    description: "(Required) "
+settings: {}
+examples: ./.resources/Get a vendor payment with purchase allocations.resources/examples
+order: 1000

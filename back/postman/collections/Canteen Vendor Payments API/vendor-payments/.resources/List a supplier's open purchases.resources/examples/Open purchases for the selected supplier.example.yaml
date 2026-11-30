@@ -1,0 +1,66 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/vendor-payments/suppliers/:supplierId/purchases"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: supplierId
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "data": {
+          "supplier": {
+            "id": "8c6c9932-69e1-3b9e-47e4-07c5e7a86317",
+            "name": "string",
+            "company": "string"
+          },
+          "outstandingPaisa": 3125,
+          "purchases": [
+            {
+              "id": "e748a330-9a7b-07e8-6a63-ef1891ff8495",
+              "purchaseNo": "string",
+              "purchaseDate": "2007-01-16",
+              "totalPaisa": 8740,
+              "paidPaisa": 5762,
+              "outstandingPaisa": 3370,
+              "paymentStatus": "PAID",
+              "invoiceNo": "string",
+              "dueDate": "1986-04-23"
+            },
+            {
+              "id": "6f24fdd0-571f-cc1b-e2a9-d5d226c9672d",
+              "purchaseNo": "string",
+              "purchaseDate": "1971-01-31",
+              "totalPaisa": 2908,
+              "paidPaisa": 8558,
+              "outstandingPaisa": 2223,
+              "paymentStatus": "PARTIALLY_PAID",
+              "invoiceNo": "string",
+              "dueDate": "1972-11-10"
+            }
+          ]
+        }
+      }
+order: 1000

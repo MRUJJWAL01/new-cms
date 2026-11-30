@@ -1,0 +1,56 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/vendor-payments/outstanding"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "data": {
+          "summary": {
+            "supplierCount": 767,
+            "totalOutstandingPaisa": 147,
+            "overduePaisa": 7654
+          },
+          "suppliers": [
+            {
+              "supplierId": "5d16a195-d3c7-2afd-99b7-e24d2f95bc02",
+              "name": "string",
+              "company": "string",
+              "purchaseCount": 3836,
+              "outstandingPaisa": 3262,
+              "overduePaisa": 4215,
+              "oldestDueDate": "1952-10-10"
+            },
+            {
+              "supplierId": "d0ccf8e5-9cbb-2f2c-36ee-f2b9005f56c6",
+              "name": "string",
+              "company": "string",
+              "purchaseCount": 1034,
+              "outstandingPaisa": 593,
+              "overduePaisa": 4573,
+              "oldestDueDate": "2003-06-14"
+            }
+          ]
+        }
+      }
+order: 1000

@@ -1,0 +1,90 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/vendor-payments/:paymentId/reversals"
+  method: POST
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+    - key: Idempotency-Key
+      value: stringstringstring
+      disabled: false
+      description: "(Required) "
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: paymentId
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: |-
+      {
+        "reason": "Duplicate bank transfer entry"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "message": "string",
+        "data": {
+          "payment": {
+            "allocations": [
+              {
+                "amountPaisa": 3767,
+                "id": "ee0e69ab-0f11-cf97-3193-b2718f312e85",
+                "purchaseId": "e93df56a-cc90-385e-ec17-bea8ac2e7ad5",
+                "purchaseNo": "string",
+                "invoiceNo": "string"
+              },
+              {
+                "amountPaisa": 9184,
+                "id": "ff7b22d1-5797-dbf6-1458-606310c894f1",
+                "purchaseId": "19d3e54f-fa42-d097-0056-d27dd8eed583",
+                "purchaseNo": "string",
+                "invoiceNo": "string"
+              }
+            ],
+            "amountPaisa": 3978,
+            "id": "c524a63a-8ab9-54ad-6c4f-6553a22d01da",
+            "mode": "string",
+            "paymentDate": "1983-10-27",
+            "status": "POSTED",
+            "supplierId": "14a142f7-741e-7897-c710-cb6570cf7741",
+            "vendorPaymentNo": "VPM1699840908",
+            "supplier": "string",
+            "reference": "string",
+            "notes": "string",
+            "createdBy": "string",
+            "createdAt": "1971-03-04T02:59:47.769Z",
+            "reversal": {
+              "id": "f7e75c22-828f-284c-ae9b-85e75b3a77cc",
+              "vendorPaymentReversalNo": "VPR1759559827",
+              "vendorPaymentId": "92a52a05-090c-e791-73a8-f88ece0e0e3e",
+              "reason": "string",
+              "reversedAt": "2016-02-26T14:31:11.737Z",
+              "reversedBy": "string"
+            }
+          },
+          "reversal": {
+            "id": "85042529-e72d-6219-e123-81adb68d9748",
+            "vendorPaymentReversalNo": "VPR9643761306",
+            "vendorPaymentId": "aa68f7ef-6d08-97ea-7b89-ec495bdbc5bd",
+            "reason": "string",
+            "reversedAt": "1965-05-31T18:08:19.088Z",
+            "reversedBy": "string"
+          }
+        }
+      }
+order: 1000

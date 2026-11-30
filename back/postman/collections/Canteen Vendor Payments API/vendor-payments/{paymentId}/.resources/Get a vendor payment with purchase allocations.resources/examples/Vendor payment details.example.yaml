@@ -1,0 +1,74 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/vendor-payments/:paymentId"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: paymentId
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "data": {
+          "payment": {
+            "allocations": [
+              {
+                "amountPaisa": 3903,
+                "id": "a1b512db-4f35-4ca4-5608-3bb21563e3a0",
+                "purchaseId": "acf0efd9-e4bf-7098-1c5c-a6379903899a",
+                "purchaseNo": "string",
+                "invoiceNo": "string"
+              },
+              {
+                "amountPaisa": 4107,
+                "id": "56f41683-9646-6b34-7b15-de4d07fa3445",
+                "purchaseId": "da68cc58-533e-aed2-f34c-81f9a6d24805",
+                "purchaseNo": "string",
+                "invoiceNo": "string"
+              }
+            ],
+            "amountPaisa": 5465,
+            "id": "8a4b27e5-32ee-4001-907b-2d672e18fa30",
+            "mode": "string",
+            "paymentDate": "1980-01-09",
+            "status": "REVERSED",
+            "supplierId": "9d9bf000-7b78-edd1-c3b8-4bc7e5bc9751",
+            "vendorPaymentNo": "VPM2412690528",
+            "supplier": "string",
+            "reference": "string",
+            "notes": "string",
+            "createdBy": "string",
+            "createdAt": "2000-07-16T21:10:06.148Z",
+            "reversal": {
+              "id": "3d9faeb1-b5c5-e9ce-8769-adcfec3fc9cf",
+              "vendorPaymentReversalNo": "VPR5560469512",
+              "vendorPaymentId": "5de1645d-55b7-49a7-c0c3-871d783a5eb3",
+              "reason": "string",
+              "reversedAt": "1988-08-07T09:37:18.724Z",
+              "reversedBy": "string"
+            }
+          }
+        }
+      }
+order: 1000

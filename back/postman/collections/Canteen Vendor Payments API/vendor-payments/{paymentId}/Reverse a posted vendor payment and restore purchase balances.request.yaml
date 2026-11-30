@@ -1,0 +1,31 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/vendor-payments/:paymentId/reversals"
+method: POST
+headers:
+  - key: X-Canteen-ID
+    value: c4949b30-19aa-8f76-feea-04014ee93f48
+    disabled: false
+    description: "(Required) "
+  - key: Idempotency-Key
+    value: stringstringstring
+    disabled: false
+    description: "(Required) "
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: paymentId
+    value: c4949b30-19aa-8f76-feea-04014ee93f48
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: |-
+    {
+      "reason": "Duplicate bank transfer entry"
+    }
+settings: {}
+examples: ./.resources/Reverse a posted vendor payment and restore purchase balances.resources/examples
+order: 2000

@@ -1,0 +1,497 @@
+openapi: 3.0.3
+info:
+  title: Canteen Vendor Payments API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /vendor-payments/outstanding:
+    get:
+      operationId: getVendorOutstanding
+      summary: List supplier outstanding balances
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+      responses:
+        '200':
+          description: Supplier outstanding summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutstandingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /vendor-payments/suppliers/{supplierId}/purchases:
+    get:
+      operationId: getSupplierOpenPurchases
+      summary: List a supplier's open purchases
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+        - name: supplierId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Open purchases for the selected supplier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPurchasesResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /vendor-payments:
+    get:
+      operationId: listVendorPayments
+      summary: List vendor payment history
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+      responses:
+        '200':
+          description: Vendor payment history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    required: [payments]
+                    properties:
+                      payments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/VendorPayment'
+    post:
+      operationId: createVendorPayment
+      summary: Record and allocate a vendor payment
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVendorPayment'
+            example:
+              supplierId: 11111111-1111-4111-8111-111111111111
+              paymentDate: '2026-11-30'
+              mode: BANK_TRANSFER
+              amountPaisa: 125050
+              reference: UTR123456
+              notes: November settlement
+              allocations:
+                - purchaseId: 22222222-2222-4222-8222-222222222222
+                  amountPaisa: 125050
+      responses:
+        '201':
+          description: Vendor payment recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [payment]
+                    properties:
+                      payment:
+                        $ref: '#/components/schemas/VendorPayment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Allocation conflict or idempotency-key reuse with a different payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /vendor-payments/{paymentId}:
+    get:
+      operationId: getVendorPayment
+      summary: Get a vendor payment with purchase allocations
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+        - $ref: '#/components/parameters/PaymentId'
+      responses:
+        '200':
+          description: Vendor payment details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    required: [payment]
+                    properties:
+                      payment:
+                        $ref: '#/components/schemas/VendorPaymentDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /vendor-payments/{paymentId}/reversals:
+    post:
+      operationId: reverseVendorPayment
+      summary: Reverse a posted vendor payment and restore purchase balances
+      parameters:
+        - $ref: '#/components/parameters/CanteenId'
+        - $ref: '#/components/parameters/PaymentId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+            example:
+              reason: Duplicate bank transfer entry
+      responses:
+        '201':
+          description: Vendor payment reversed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [payment, reversal]
+                    properties:
+                      payment:
+                        $ref: '#/components/schemas/VendorPaymentDetail'
+                      reversal:
+                        $ref: '#/components/schemas/VendorPaymentReversal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Payment was already reversed or purchase balances changed incompatibly
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CanteenId:
+      name: X-Canteen-ID
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Insufficient permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Record not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+    SupplierOutstanding:
+      type: object
+      required: [supplierId, name, company, purchaseCount, outstandingPaisa, overduePaisa]
+      properties:
+        supplierId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        company:
+          type: string
+        purchaseCount:
+          type: integer
+        outstandingPaisa:
+          type: integer
+          format: int64
+        overduePaisa:
+          type: integer
+          format: int64
+        oldestDueDate:
+          type: string
+          format: date
+          nullable: true
+    OutstandingResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          required: [summary, suppliers]
+          properties:
+            summary:
+              type: object
+              required: [supplierCount, totalOutstandingPaisa, overduePaisa]
+              properties:
+                supplierCount:
+                  type: integer
+                totalOutstandingPaisa:
+                  type: integer
+                  format: int64
+                overduePaisa:
+                  type: integer
+                  format: int64
+            suppliers:
+              type: array
+              items:
+                $ref: '#/components/schemas/SupplierOutstanding'
+    PurchaseOutstanding:
+      type: object
+      required: [id, purchaseNo, purchaseDate, totalPaisa, paidPaisa, outstandingPaisa, paymentStatus]
+      properties:
+        id:
+          type: string
+          format: uuid
+        purchaseNo:
+          type: string
+        invoiceNo:
+          type: string
+        purchaseDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+        totalPaisa:
+          type: integer
+          format: int64
+        paidPaisa:
+          type: integer
+          format: int64
+        outstandingPaisa:
+          type: integer
+          format: int64
+        paymentStatus:
+          type: string
+          enum: [UNPAID, PARTIALLY_PAID, PAID]
+    SupplierPurchasesResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          required: [supplier, outstandingPaisa, purchases]
+          properties:
+            supplier:
+              type: object
+              required: [id, name, company]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                company:
+                  type: string
+            outstandingPaisa:
+              type: integer
+              format: int64
+            purchases:
+              type: array
+              items:
+                $ref: '#/components/schemas/PurchaseOutstanding'
+    Allocation:
+      type: object
+      required: [purchaseId, amountPaisa]
+      properties:
+        purchaseId:
+          type: string
+          format: uuid
+        amountPaisa:
+          type: integer
+          minimum: 1
+    AllocationDetail:
+      allOf:
+        - $ref: '#/components/schemas/Allocation'
+        - type: object
+          required: [id, purchaseNo]
+          properties:
+            id:
+              type: string
+              format: uuid
+            purchaseNo:
+              type: string
+            invoiceNo:
+              type: string
+    CreateVendorPayment:
+      type: object
+      additionalProperties: false
+      required: [supplierId, paymentDate, mode, amountPaisa, allocations]
+      properties:
+        supplierId:
+          type: string
+          format: uuid
+        paymentDate:
+          type: string
+          format: date
+        mode:
+          type: string
+          enum: [CASH, UPI, BANK_TRANSFER, CARD, OTHER]
+        amountPaisa:
+          type: integer
+          minimum: 1
+        reference:
+          type: string
+          maxLength: 120
+        notes:
+          type: string
+          maxLength: 500
+        allocations:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/Allocation'
+    VendorPayment:
+      type: object
+      required: [id, vendorPaymentNo, supplierId, paymentDate, mode, amountPaisa, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vendorPaymentNo:
+          type: string
+          pattern: '^VPM[0-9]{10}$'
+        supplierId:
+          type: string
+          format: uuid
+        supplier:
+          type: string
+        paymentDate:
+          type: string
+          format: date
+        mode:
+          type: string
+        amountPaisa:
+          type: integer
+          format: int64
+        reference:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [POSTED, REVERSED]
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        allocations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allocation'
+    VendorPaymentDetail:
+      allOf:
+        - $ref: '#/components/schemas/VendorPayment'
+        - type: object
+          required: [allocations]
+          properties:
+            allocations:
+              type: array
+              items:
+                $ref: '#/components/schemas/AllocationDetail'
+            reversal:
+              allOf:
+                - $ref: '#/components/schemas/VendorPaymentReversal'
+              nullable: true
+    VendorPaymentReversal:
+      type: object
+      required: [id, vendorPaymentReversalNo, vendorPaymentId, reason, reversedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        vendorPaymentReversalNo:
+          type: string
+          pattern: '^VPR[0-9]{10}$'
+        vendorPaymentId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        reversedBy:
+          type: string
+        reversedAt:
+          type: string
+          format: date-time

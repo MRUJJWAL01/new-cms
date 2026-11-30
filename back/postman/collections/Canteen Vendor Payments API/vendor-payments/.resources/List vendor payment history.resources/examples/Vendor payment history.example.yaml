@@ -1,0 +1,81 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/vendor-payments"
+  method: GET
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: c4949b30-19aa-8f76-feea-04014ee93f48
+      disabled: false
+      description: "(Required) "
+    - key: Accept
+      value: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": true,
+        "data": {
+          "payments": [
+            {
+              "id": "aa87c8d0-d6a6-4ce4-32f3-217b00aaf9c5",
+              "vendorPaymentNo": "VPM5496867629",
+              "supplierId": "e2c2c849-5fcc-dc7c-d64a-c7b2c5b1a387",
+              "paymentDate": "1971-10-01",
+              "mode": "string",
+              "amountPaisa": 1113,
+              "status": "REVERSED",
+              "supplier": "string",
+              "reference": "string",
+              "notes": "string",
+              "createdBy": "string",
+              "createdAt": "1947-08-13T13:44:41.597Z",
+              "allocations": [
+                {
+                  "purchaseId": "21e09555-dcda-ae22-4239-01898928d05e",
+                  "amountPaisa": 6842
+                },
+                {
+                  "purchaseId": "277672a7-fa94-e965-9370-80507d47afcb",
+                  "amountPaisa": 6248
+                }
+              ]
+            },
+            {
+              "id": "de878c27-a26b-7df2-4253-d62263b420b9",
+              "vendorPaymentNo": "VPM7651953122",
+              "supplierId": "8d847565-6806-9f34-63a7-35d909805a50",
+              "paymentDate": "1952-11-12",
+              "mode": "string",
+              "amountPaisa": 2981,
+              "status": "POSTED",
+              "supplier": "string",
+              "reference": "string",
+              "notes": "string",
+              "createdBy": "string",
+              "createdAt": "1968-08-24T03:50:25.387Z",
+              "allocations": [
+                {
+                  "purchaseId": "5c163ea5-a3cd-f7ff-3977-1d1cdb1af720",
+                  "amountPaisa": 670
+                },
+                {
+                  "purchaseId": "9f79872e-a82a-eb4a-e3cc-bf5a98bc6713",
+                  "amountPaisa": 4496
+                }
+              ]
+            }
+          ]
+        }
+      }
+order: 1000
