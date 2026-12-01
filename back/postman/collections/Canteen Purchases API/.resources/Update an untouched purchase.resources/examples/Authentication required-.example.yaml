@@ -1,0 +1,80 @@
+$kind: http-example
+name: Authentication required.
+request:
+  url: "{{baseUrl}}/api/v1/purchases/:purchaseId"
+  method: PUT
+  headers:
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+    - key: X-Canteen-ID
+      value: fd2dcbe5-4d12-848f-089b-a5e2dfe52f26
+      disabled: false
+      description: "(Required) "
+    - key: Idempotency-Key
+      value: stringstringstring
+      disabled: false
+      description: A client-generated key between 16 and 128 characters.
+    - key: Accept
+      value: application/json
+  pathVariables:
+    - key: purchaseId
+      value: fd2dcbe5-4d12-848f-089b-a5e2dfe52f26
+      disabled: false
+      description: "(Required) "
+  body:
+    type: json
+    content: |-
+      {
+        "supplier": "8cc3f32b-7e2b-51db-2601-aceed1472983",
+        "items": [
+          {
+            "quantity": 2610.0800451540854,
+            "unit": "ml",
+            "rate": 5391.679804306477,
+            "stockItem": "fb501fe8-de7a-3bad-cd02-2fb05ced566a",
+            "newStockItem": {
+              "name": "string",
+              "baseUnit": "ml",
+              "category": "HOUSEKEEPING"
+            },
+            "batchNo": "string",
+            "expiryDate": "2012-09-14"
+          }
+        ],
+        "invoiceNo": "string",
+        "invoiceDate": "1971-01-01",
+        "purchaseDate": "1948-11-10",
+        "purchaseType": "VEGETABLE",
+        "tax": 1806.1972060240805,
+        "otherCharges": 5003.913259133697,
+        "discount": 8412.731082644314,
+        "dueDate": "1950-12-16",
+        "notes": "string",
+        "batchNo": "string",
+        "payments": [
+          {
+            "mode": "UPI",
+            "amount": 8894.119011184666,
+            "reference": "string"
+          },
+          {
+            "mode": "OTHER",
+            "amount": 5922.179561038734,
+            "reference": "string"
+          }
+        ]
+      }
+response:
+  statusCode: 401
+  statusText: Unauthorized
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "success": false,
+        "message": "string"
+      }
+order: 3000

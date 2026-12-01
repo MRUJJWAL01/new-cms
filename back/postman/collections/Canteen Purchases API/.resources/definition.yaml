@@ -1,0 +1,9 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: http://localhost:5000
+  bearerToken: ""
+  canteenId: 00000000-0000-4000-8000-000000000001
+  purchaseId: 00000000-0000-4000-8000-000000000002
+  supplierId: 00000000-0000-4000-8000-000000000003
+  stockItemId: 00000000-0000-4000-8000-000000000004

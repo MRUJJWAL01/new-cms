@@ -1,0 +1,60 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/api/v1/purchases/:purchaseId"
+method: PUT
+headers:
+  - key: X-Canteen-ID
+    value: "{{canteenId}}"
+    disabled: false
+    description: "(Required) "
+  - key: Idempotency-Key
+    value: purchase-update-{{$guid}}
+    disabled: false
+    description: A client-generated key between 16 and 128 characters.
+  - key: Content-Type
+    value: application/json
+  - key: Accept
+    value: application/json
+pathVariables:
+  - key: purchaseId
+    value: "{{purchaseId}}"
+    disabled: false
+    description: "(Required) "
+body:
+  type: json
+  content: |-
+    {
+      "supplier": "{{supplierId}}",
+      "items": [
+        {
+          "quantity": 10,
+          "unit": "kg",
+          "rate": 100,
+          "stockItem": "{{stockItemId}}",
+          "batchNo": "LOT-001"
+        }
+      ],
+      "invoiceNo": "INV-001",
+      "invoiceDate": "2026-12-01",
+      "purchaseDate": "2026-12-01",
+      "purchaseType": "GROCERY",
+      "tax": 0,
+      "otherCharges": 0,
+      "discount": 0,
+      "dueDate": "2026-12-15",
+      "notes": "Corrected supplier invoice",
+      "payments": [
+        {
+          "mode": "BANK_TRANSFER",
+          "amount": 500,
+          "reference": "UTR-001"
+        }
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"
+settings: {}
+examples: ./.resources/Update an untouched purchase.resources/examples
+order: 1000

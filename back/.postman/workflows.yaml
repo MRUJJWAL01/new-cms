@@ -2,3 +2,5 @@ workflows:
   syncSpecToCollection:
     - spec: ../vendor-payments.openapi.yaml
       collection: ../postman/collections/Canteen Vendor Payments API
+    - spec: ../purchases.openapi.yaml
+      collection: ../postman/collections/Canteen Purchases API
